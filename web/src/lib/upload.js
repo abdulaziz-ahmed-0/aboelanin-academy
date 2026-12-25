@@ -1,0 +1,87 @@
+import { upload } from '@vercel/blob/client';
+import { apiUrl, getToken } from '../api/client';
+
+export const MAX_UPLOAD_MB = 25;
+export const MAX_IMAGE_MB = 10;
+export const MAX_IMAGES_PER_QUESTION = 4;
+
+const RULES = {
+  memo: { types: ['application/pdf'], label: 'PDF بس', maxMb: MAX_UPLOAD_MB },
+  resource: {
+    types: [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+    ],
+    label: 'PDF أو Word أو صورة',
+    maxMb: MAX_UPLOAD_MB,
+  },
+  image: {
+    types: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+    label: 'صورة (PNG أو JPG أو WEBP)',
+    maxMb: MAX_IMAGE_MB,
+  },
+};
+
+export function ruleFor(kind) {
+  return RULES[kind] || RULES.resource;
+}
+
+function extensionOf(name) {
+  const match = String(name || '').match(/\.([a-z0-9]+)$/i);
+  return match ? match[1].toLowerCase() : '';
+}
+
+/** Cheap pre-flight check so the teacher gets the Arabic error instantly, not after an upload. */
+export function checkFile(file, kind) {
+  const rule = ruleFor(kind);
+  if (!file) return 'اختار ملف الأول';
+  const extension = extensionOf(file.name);
+  const typeOk = rule.types.includes(file.type || '')
+    || (kind === 'image' && ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extension));
+  if (!typeOk) return `الملف لازم يكون ${rule.label}`;
+  if (file.size > rule.maxMb * 1024 * 1024) return `الملف أكبر من ${rule.maxMb} ميجا`;
+  return '';
+}
+
+export function safeName(name) {
+  return String(name || 'file')
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[.-]+/, '')
+    .slice(0, 120) || 'file';
+}
+
+/**
+ * Upload one file straight to Vercel Blob. The API only signs the upload, so a 25MB
+ * memo never passes through the serverless function.
+ */
+export async function uploadFile({ file, folder = 'memos', kind = 'memo', onProgress }) {
+  const problem = checkFile(file, kind);
+  if (problem) throw new Error(problem);
+
+  const pathname = `${folder}/${Date.now()}-${safeName(file.name)}`;
+  const result = await upload(pathname, file, {
+    access: 'public',
+    handleUploadUrl: apiUrl('/admin/uploads'),
+    clientPayload: JSON.stringify({ folder }),
+    headers: { authorization: `Bearer ${getToken()}` },
+    multipart: file.size > 4 * 1024 * 1024,
+    onUploadProgress: ({ percentage }) => {
+      if (onProgress) onProgress(Math.max(0, Math.min(100, Math.round(percentage))));
+    },
+  });
+
+  return { url: result.url, filename: file.name, size: file.size, contentType: file.type || '' };
+}
+
+export function kindFromFilename(name) {
+  const extension = extensionOf(name);
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extension)) return 'image';
+  if (extension === 'pdf') return 'pdf';
+  return 'link';
+}

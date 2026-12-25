@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="أبوالعنين أكاديمي">
+  <defs>
+    <clipPath id="flask-inside">
+      <path d="M494 230h36v194l141 362H353l141-362z" />
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="290" fill="#1F6F8B" />
+  <!-- flask outline: neck, shoulders, body -->
+  <path
+    d="M454 190h116v210l157 410-30 40H327l-30-40 157-410zM494 230v194L353 786h318L530 424v-194z"
+    fill="#F7FAFC"
+    fill-rule="evenodd"
+  />
+  <!-- liquid and the alef inside it, clipped to the flask -->
+  <g clip-path="url(#flask-inside)">
+    <rect x="300" y="585" width="424" height="240" fill="#D9A24A" />
+    <rect x="483" y="619" width="58" height="215" rx="29" fill="#1F6F8B" />
+    <rect x="450" y="804" width="124" height="30" rx="15" fill="#1F6F8B" />
+  </g>
+</svg>
