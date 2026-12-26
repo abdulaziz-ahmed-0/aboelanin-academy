@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useCatalog } from '../lib/catalog';
 import { Crumb, Empty } from '../components/bits';
 import { SkeletonCards } from '../components/Skeleton';
 import { usePageMeta } from '../lib/meta';
@@ -15,14 +14,8 @@ const STAGES = [
 export default function Stages() {
   usePageMeta('كل الصفوف', 'كل مراحل وصفوف أبوالعنين أكاديمي: إعدادي وثانوي، بكل المواد والدروس المتاحة.');
   const { user } = useAuth();
-  const [grades, setGrades] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    api('/catalog')
-      .then((data) => setGrades(data.grades))
-      .catch(() => setError('مش قادرين نجيب الصفوف دلوقتي، جرّب تحديث الصفحة.'));
-  }, []);
+  const { grades, failed } = useCatalog();
+  const error = failed ? 'مش قادرين نجيب الصفوف دلوقتي، جرّب تحديث الصفحة.' : '';
 
   if (error) {
     return (

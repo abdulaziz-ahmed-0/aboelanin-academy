@@ -23,7 +23,7 @@ function Stat({ label, value, hint, ltr = false }) {
 
 export default function Account() {
   usePageMeta('حسابي');
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState('progress');
   const [dashboard, setDashboard] = useState(null);
@@ -74,11 +74,12 @@ export default function Account() {
     setGradeBusy(true);
     try {
       await api('/auth/me', { method: 'PATCH', body: { gradeSlug: gradeValue } });
+      // the new grade has to reach the header, the footer and the catalog, so the
+      // signed-in user is refreshed in place; the catalog refetches on the change
+      await refresh();
       const fresh = await api('/me/dashboard');
       setDashboard(fresh);
-      toast.success('صفك اتغيّر — الصفحة هتتحدّث بمواد الصف الجديد');
-      // a full reload keeps the header, the footer and the cached user in step
-      window.location.assign('/account');
+      toast.success('صفك اتغيّر — المواد والصفوف اتحدّثت');
     } catch (err) {
       toast.error(err.message);
     } finally {

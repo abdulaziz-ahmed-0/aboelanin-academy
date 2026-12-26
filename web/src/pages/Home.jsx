@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import { useCatalog } from '../lib/catalog';
 import { useAuth } from '../context/AuthContext';
 import Collapsible from '../components/Collapsible';
 import { readCollapse, writeCollapse } from '../lib/collapse';
@@ -11,21 +12,15 @@ import { usePageMeta } from '../lib/meta';
 export default function Home() {
   usePageMeta('الرئيسية', 'منصة العلوم للأستاذ محمد أبوالعنين: شرح، مذكرات، واختبارات تفاعلية لطلاب الإعدادي والثانوي.');
   const { user, ready, isAdmin } = useAuth();
-  const [catalog, setCatalog] = useState(null);
-  const [trialExams, setTrialExams] = useState([]);
+  const { grades: catalog, trialExams, failed: catalogFailed } = useCatalog();
   const [dashboard, setDashboard] = useState(null);
   const [dashboardDone, setDashboardDone] = useState(false);
   const [error, setError] = useState('');
   const [groupState, setGroupState] = useState({});
 
   useEffect(() => {
-    api('/catalog')
-      .then((data) => {
-        setCatalog(data.grades);
-        setTrialExams(data.trialExams || []);
-      })
-      .catch(() => setError('مش قادرين نجيب المحتوى، جرّب تحديث الصفحة.'));
-  }, []);
+    if (catalogFailed) setError('مش قادرين نجيب المحتوى، جرّب تحديث الصفحة.');
+  }, [catalogFailed]);
 
   // The student dashboard is only for students: a teacher account gets the public
   // home and a small teacher card, never a grid of subjects it does not own.
