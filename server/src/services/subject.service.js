@@ -7,6 +7,7 @@ const LessonProgress = require('../models/LessonProgress');
 const Attempt = require('../models/Attempt');
 const ApiError = require('../utils/ApiError');
 const { solutionVisible, hasSolution } = require('../utils/quizVisibility');
+const { lessonVideo } = require('../utils/video');
 
 // Attempt summaries per quiz for one student: how many, best, average.
 async function attemptSummary(userId, quizIds) {
@@ -84,10 +85,13 @@ async function subjectDetail(slug, user) {
 
   const lessonPayload = (lesson) => {
     const progress = progressByLesson.get(String(lesson._id));
+    const video = lessonVideo(lesson);
     return {
       id: lesson._id,
       title: lesson.title,
       description: lesson.description,
+      videoProvider: video.provider,
+      hasVideo: video.hasVideo,
       youtubeId: lesson.youtubeId,
       videoPending: Boolean(lesson.videoPending),
       pdfUrl: lesson.pdfUrl,

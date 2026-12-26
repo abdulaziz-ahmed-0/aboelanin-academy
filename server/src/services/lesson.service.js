@@ -7,6 +7,7 @@ const LessonProgress = require('../models/LessonProgress');
 const Attempt = require('../models/Attempt');
 const ApiError = require('../utils/ApiError');
 const { solutionVisible, hasSolution } = require('../utils/quizVisibility');
+const { lessonVideo } = require('../utils/video');
 
 async function lessonDetail(lessonId, user) {
   const lesson = await Lesson.findById(lessonId).catch(() => null);
@@ -46,17 +47,26 @@ async function lessonDetail(lessonId, user) {
       ])
     : [];
   const attemptByQuiz = new Map(attemptCounts.map((row) => [String(row._id), row]));
+  const video = lessonVideo(lesson);
 
   return {
     lesson: {
       id: lesson._id,
       title: lesson.title,
       description: lesson.description,
-      youtubeId: lesson.youtubeId,
-      videoPending: Boolean(lesson.videoPending),
-      canMarkComplete: !lesson.youtubeId,
+      videoProvider: video.provider,
+      videoId: video.id,
+      videoUrl: video.url,
+      videoHash: video.hash,
+      hasVideo: video.hasVideo,
+      // only YouTube reports watch time back, so the other providers are marked done by hand
+      tracksWatch: video.tracksWatch,
+      // kept for the older screens and for the lessons saved before other providers
+      youtubeId: video.provider === 'youtube' ? video.id : lesson.youtubeId,
       youtubeUrl: lesson.youtubeUrl,
-      embedUrl: lesson.embedUrl,
+      videoPending: Boolean(lesson.videoPending),
+      canMarkComplete: !video.tracksWatch,
+      embedUrl: video.embedUrl,
       pdfUrl: lesson.pdfUrl,
       pdf: lesson.pdf || null,
       resources: (lesson.resources || []).map((resource) => ({
@@ -99,10 +109,10 @@ async function lessonDetail(lessonId, user) {
 }
 
 /**
- * A lesson with a video is completed by watching 90% of it. A lesson with no
- * video (the teacher marked it as coming later) has no player at all, so the
- * student marks it done himself, otherwise it could never be completed and his
- * subject progress would stay short forever.
+ * A YouTube lesson is completed by watching 90% of it. A Facebook or Vimeo lesson has
+ * no watch-time feed, and a lesson with no video at all has no player, so for both of
+ * them the student marks the lesson done himself - otherwise it could never be completed
+ * and his subject progress would stay short forever.
  */
 async function saveProgress(lessonId, user, { watchedPercent, watchedSeconds, completed }) {
   const lesson = await Lesson.findById(lessonId).catch(() => null);
@@ -110,9 +120,9 @@ async function saveProgress(lessonId, user, { watchedPercent, watchedSeconds, co
 
   const percent = Math.max(0, Math.min(100, Math.round(Number(watchedPercent) || 0)));
   const seconds = Math.max(0, Math.round(Number(watchedSeconds) || 0));
-  const hasVideo = Boolean(lesson.youtubeId);
-  const markedDone = !hasVideo && (completed === true || completed === 'true');
-  const finished = hasVideo ? percent >= 90 : markedDone || percent >= 90;
+  const { tracksWatch } = lessonVideo(lesson);
+  const markedDone = completed === true || completed === 'true';
+  const finished = tracksWatch ? percent >= 90 : markedDone || percent >= 90;
 
   const progress = await LessonProgress.findOneAndUpdate(
     { user: user._id, lesson: lesson._id },

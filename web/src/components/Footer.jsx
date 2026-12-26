@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../lib/catalog';
+import { CONTACT, LTR_ISOLATE } from '../lib/contact';
 
 export default function Footer() {
   const { user, isAdmin } = useAuth();
   // the catalog is already filtered for a student, so their footer shows their grade only
   const { grades: catalogGrades } = useCatalog();
-  const grades = (catalogGrades || []).slice(0, 6);
+  // every grade the catalog knows, in its order: a grade added in the admin area shows up here too
+  const grades = (catalogGrades || []).slice(0, 12);
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -19,19 +21,13 @@ export default function Footer() {
             </span>
           </div>
           <p className="muted small">
-            علوم المرحلة الإعدادية، والعلوم المتكاملة والفيزياء والكيمياء للمرحلة الثانوية. شرح، ومذكرة، وكويز في
-            مكان واحد.
+            علوم المرحلة الإعدادية والمرحلة الثانوية: شرح، ومذكرة، وكويز في مكان واحد.
           </p>
         </div>
         <div>
           <h3>الصفوف</h3>
           <ul>
-            {(grades.length ? grades : [
-              { slug: 'prep-3', title: 'الثالث الإعدادي' },
-              { slug: 'sec-1', title: 'الأول الثانوي' },
-              { slug: 'sec-2', title: 'الثاني الثانوي' },
-              { slug: 'sec-3', title: 'الثالث الثانوي' },
-            ]).map((grade) => (
+            {grades.map((grade) => (
               <li key={grade.slug}><Link to={`/grade/${grade.slug}`}>{grade.title}</Link></li>
             ))}
           </ul>
@@ -54,15 +50,17 @@ export default function Footer() {
         <div>
           <h3>تواصل</h3>
           <ul>
-            <li dir="ltr">0100 000 0000</li>
-            <li>support@aboelanin.com</li>
-            <li>المنصورة، مصر</li>
+            <li>
+              <a href={CONTACT.phoneHref} dir="ltr" style={LTR_ISOLATE}>{CONTACT.phone}</a>
+            </li>
+            <li><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></li>
+            <li>{CONTACT.address}</li>
           </ul>
         </div>
       </div>
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} أبوالعنين أكاديمي — كل الحقوق محفوظة.</span>
-        <span>المنصورة، مصر</span>
+        <span>{CONTACT.address}</span>
       </div>
     </footer>
   );

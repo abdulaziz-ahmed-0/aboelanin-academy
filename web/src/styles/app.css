@@ -657,6 +657,19 @@ html[data-theme='dark'] .hero-panel {
   border: 0;
 }
 
+/* Facebook and Vimeo draw their own player at its own size: the box is exactly the
+   size of the embed and sits in the middle of the column, so nothing is letterboxed. */
+.player-facebook {
+  width: min(100%, 560px);
+  margin-inline: auto;
+  aspect-ratio: 560 / 314;
+}
+
+.player-vimeo {
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+
 .player-empty {
   display: flex;
   flex-direction: column;

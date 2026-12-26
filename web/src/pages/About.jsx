@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '../lib/meta';
+import { CONTACT, LTR_ISOLATE } from '../lib/contact';
 
 export default function About() {
   usePageMeta('عن المستر');
@@ -38,7 +39,8 @@ export default function About() {
       <div className="card" style={{ marginTop: 14 }}>
         <h3 style={{ marginBottom: 8 }}>تواصل</h3>
         <p className="muted small" style={{ margin: 0 }}>
-          واتساب: <span dir="ltr">0100 000 0000</span> · البريد: support@aboelanin.com · المنصورة، مصر
+          واتساب: <a href={CONTACT.phoneHref} dir="ltr" style={LTR_ISOLATE}>{CONTACT.phone}</a> · البريد:{' '}
+          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> · {CONTACT.address}
         </p>
       </div>
     </div>

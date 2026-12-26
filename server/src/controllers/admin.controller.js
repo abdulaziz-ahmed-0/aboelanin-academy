@@ -3,6 +3,7 @@ const passwordReset = require('../services/passwordReset.service');
 const ApiError = require('../utils/ApiError');
 const slugify = require('../utils/slugify');
 const { youtubeId } = require('../utils/youtube');
+const { parseVideo, UNSUPPORTED_VIDEO_MESSAGE } = require('../utils/video');
 const Grade = require('../models/Grade');
 const Subject = require('../models/Subject');
 const Unit = require('../models/Unit');
@@ -29,8 +30,21 @@ function prepare(resource, body) {
   const payload = { ...body };
 
   if (resource === 'lessons') {
-    if (payload.youtubeUrl !== undefined || payload.youtubeId !== undefined) {
-      payload.youtubeId = youtubeId(payload.youtubeUrl || payload.youtubeId);
+    // one link from YouTube, Facebook or Vimeo: the provider, the id and the link are
+    // stored together, and the legacy youtube pair follows a YouTube link only
+    const videoTouched = ['videoUrl', 'youtubeUrl', 'videoId', 'youtubeId'].some((key) => payload[key] !== undefined);
+    if (videoTouched) {
+      const link = [payload.videoUrl, payload.youtubeUrl, payload.videoId, payload.youtubeId]
+        .map((value) => String(value || '').trim())
+        .find((value) => value) || '';
+      const parsed = parseVideo(link);
+      if (link && !parsed.provider) throw ApiError.badRequest(UNSUPPORTED_VIDEO_MESSAGE);
+      payload.videoUrl = parsed.url;
+      payload.videoProvider = parsed.provider;
+      payload.videoId = parsed.id;
+      payload.videoHash = parsed.hash;
+      payload.youtubeUrl = parsed.provider === 'youtube' ? parsed.url : '';
+      payload.youtubeId = parsed.provider === 'youtube' ? parsed.id : '';
     }
     if (Array.isArray(payload.resources)) {
       payload.resources = payload.resources
@@ -131,7 +145,7 @@ function list(resource, query) {
 
     if (req.query.q) {
       const rx = new RegExp(String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [{ title: rx }, { description: rx }, { youtubeId: rx }];
+      filter.$or = [{ title: rx }, { description: rx }, { youtubeId: rx }, { videoUrl: rx }];
     }
 
     const items = await model

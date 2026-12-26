@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api } from '../../api/client';
+import { UNSUPPORTED_VIDEO_MESSAGE, parseVideoLink } from '../../lib/video';
 import { Badge, KIND_LABELS, KIND_TONE } from '../../components/bits';
 import { SingleFileUpload } from '../../components/Upload';
 import { checkFile, kindFromFilename, uploadFile } from '../../lib/upload';
@@ -13,7 +14,7 @@ const EMPTY = {
   subject: '',
   unit: '',
   section: '',
-  youtubeUrl: '',
+  videoUrl: '',
   videoPending: false,
   pdfUrl: '',
   pdf: null,
@@ -71,7 +72,10 @@ export default function LessonEditor() {
             subject: data.subject ? data.subject.id : '',
             unit: data.unit ? data.unit.id : '',
             section: data.section ? data.section.id : '',
-            youtubeUrl: data.lesson.youtubeUrl || (data.lesson.youtubeId ? `https://www.youtube.com/watch?v=${data.lesson.youtubeId}` : ''),
+            videoUrl:
+              data.lesson.videoUrl ||
+              data.lesson.youtubeUrl ||
+              (data.lesson.youtubeId ? `https://www.youtube.com/watch?v=${data.lesson.youtubeId}` : ''),
             videoPending: Boolean(data.lesson.videoPending),
             pdfUrl: data.lesson.pdfUrl || '',
             pdf: data.lesson.pdf && data.lesson.pdf.url ? data.lesson.pdf : null,
@@ -144,8 +148,11 @@ export default function LessonEditor() {
     const missing = {};
     if (String(form.title || '').trim().length < 3) missing.title = 'اكتب عنوان الدرس';
     if (!form.subject) missing.subject = 'اختار المادة';
-    if (!form.videoPending && !String(form.youtubeUrl || '').trim()) {
-      missing.youtube = 'حط لينك الفيديو، أو علّم على «الفيديو هيتسجل بعدين»';
+    const videoLink = String(form.videoUrl || '').trim();
+    if (!form.videoPending && !videoLink) {
+      missing.videoUrl = 'حط لينك الفيديو، أو علّم على «الفيديو هيتسجل بعدين»';
+    } else if (!form.videoPending && videoLink && !parseVideoLink(videoLink).provider) {
+      missing.videoUrl = UNSUPPORTED_VIDEO_MESSAGE;
     }
     if (Object.keys(missing).length) {
       setFieldErrors(missing);
@@ -161,7 +168,7 @@ export default function LessonEditor() {
       subject: form.subject,
       unit: form.unit || null,
       section: form.section || null,
-      youtubeUrl: form.videoPending ? '' : form.youtubeUrl,
+      videoUrl: form.videoPending ? '' : String(form.videoUrl || '').trim(),
       videoPending: Boolean(form.videoPending),
       pdfUrl: form.pdfUrl,
       pdf: form.pdf,
@@ -174,7 +181,7 @@ export default function LessonEditor() {
         const res = await api(`/admin/lessons/${id}`, { method: 'PATCH', body: payload });
         setForm((current) => ({
           ...current,
-          youtubeUrl: res.item.youtubeUrl,
+          videoUrl: res.item.videoUrl || res.item.youtubeUrl || '',
           resources: res.item.resources || [],
         }));
         toast.success('الدرس اتحفظ');
@@ -344,14 +351,14 @@ export default function LessonEditor() {
         <div className="card" style={{ marginBottom: 14 }}>
           <h3 style={{ marginBottom: 12 }}>الفيديو والمذكرة</h3>
           <div className="field">
-            <label htmlFor="youtube">لينك يوتيوب</label>
+            <label htmlFor="video">لينك الفيديو (يوتيوب أو فيسبوك أو فيميو)</label>
             <input
-              id="youtube"
+              id="video"
               dir="ltr"
-              value={form.youtubeUrl}
+              value={form.videoUrl}
               disabled={form.videoPending}
-              onChange={(event) => set('youtubeUrl', event.target.value)}
-              placeholder="https://www.youtube.com/watch?v=…"
+              onChange={(event) => set('videoUrl', event.target.value)}
+              placeholder="https://www.youtube.com/watch?v=… أو https://fb.watch/… أو https://vimeo.com/…"
             />
             <label className="check-line" style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center' }}>
               <input
@@ -361,8 +368,11 @@ export default function LessonEditor() {
               />
               <span>الفيديو هيتسجل بعدين — انشر الدرس بالمذكرة والكويز، والطلبة هيشوفوا «الفيديو هينزل قريب»</span>
             </label>
-            {fieldErrors.youtube ? <span className="field-error">{fieldErrors.youtube}</span> : null}
-            <span className="tiny muted">بيتقبل أي شكل لينك: watch أو youtu.be أو shorts، وبيتعرض في فريم جوه المنصة.</span>
+            {fieldErrors.videoUrl ? <span className="field-error">{fieldErrors.videoUrl}</span> : null}
+            <span className="tiny muted">
+              بيتقبل يوتيوب (watch أو youtu.be أو shorts)، وفيسبوك (videos أو watch أو fb.watch أو لينك المشاركة)، وفيميو — وبيتعرض في فريم جوه المنصة.
+              تتبع وقت المشاهدة التلقائي على يوتيوب بس؛ على فيسبوك وفيميو الطالب بيعلّم الدرس كمكتمل بنفسه.
+            </span>
           </div>
           <div className="field">
             <label>مذكرة الدرس — ارفع الملف</label>

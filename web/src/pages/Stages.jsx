@@ -6,8 +6,8 @@ import { SkeletonCards } from '../components/Skeleton';
 import { usePageMeta } from '../lib/meta';
 
 const STAGES = [
-  { key: 'prep', title: 'المرحلة الإعدادية', hint: 'علوم أول وتانية وتالتة إعدادي' },
-  { key: 'secondary', title: 'المرحلة الثانوية', hint: 'العلوم المتكاملة، الفيزياء، والكيمياء' },
+  { key: 'prep', title: 'المرحلة الإعدادية', hint: 'كل صفوف المرحلة الإعدادية' },
+  { key: 'secondary', title: 'المرحلة الثانوية', hint: 'كل صفوف المرحلة الثانوية' },
 ];
 
 /** Every stage and grade on one page, including grades that have no content yet. */

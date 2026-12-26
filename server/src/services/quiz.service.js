@@ -5,6 +5,7 @@ const Lesson = require('../models/Lesson');
 const ApiError = require('../utils/ApiError');
 const { completeLesson } = require('./lesson.service');
 const { isExam, solutionVisible } = require('../utils/quizVisibility');
+const { lessonVideo } = require('../utils/video');
 const Subject = require('../models/Subject');
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -364,7 +365,7 @@ async function submitAttempt(attemptId, user, answersInput, options = {}) {
   // video to watch; a lesson with a video keeps its 90% rule
   if (quiz.lesson && !attempt.trial && !attempt.needsReview) {
     const lesson = await Lesson.findById(quiz.lesson);
-    if (lesson && !lesson.youtubeId && percent >= 50) {
+    if (lesson && !lessonVideo(lesson).hasVideo && percent >= 50) {
       await completeLesson(lesson._id, attempt.user, lesson.subject, lesson.section);
     }
   }

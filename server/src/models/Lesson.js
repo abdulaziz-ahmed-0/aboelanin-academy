@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { lessonVideo } = require('../utils/video');
 
 const lessonSchema = new mongoose.Schema({
   subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true, index: true },
@@ -6,11 +7,19 @@ const lessonSchema = new mongoose.Schema({
   section: { type: mongoose.Schema.Types.ObjectId, ref: 'Section', index: true },
   title: { type: String, required: true, trim: true },
   description: { type: String, default: '' },
+  // the video link exactly as the teacher pasted it (YouTube, Facebook or Vimeo)
+  videoUrl: { type: String, default: '' },
+  videoProvider: { type: String, enum: ['', 'youtube', 'facebook', 'vimeo'], default: '' },
+  videoId: { type: String, default: '', index: true },
+  // an unlisted Vimeo video carries its hash in the link (vimeo.com/123456789/abcdef)
+  videoHash: { type: String, default: '' },
+  // kept for the lessons saved before the other providers existed, and for the
+  // teacher's old links: a YouTube lesson fills both, any other provider leaves them empty
   youtubeUrl: { type: String, default: '' },
+  youtubeId: { type: String, default: '', index: true },
   // the teacher has not filmed it yet: the lesson ships with its memo and quiz,
   // and students see "the video is coming soon" instead of a player
   videoPending: { type: Boolean, default: false },
-  youtubeId: { type: String, default: '', index: true },
   pdfUrl: { type: String, default: '' },
   // the memo the teacher uploads to Vercel Blob (the link above stays as an alternative)
   pdf: {
@@ -46,7 +55,7 @@ const lessonSchema = new mongoose.Schema({
 });
 
 lessonSchema.virtual('embedUrl').get(function embedUrl() {
-  return this.youtubeId ? `https://www.youtube-nocookie.com/embed/${this.youtubeId}` : '';
+  return lessonVideo(this).embedUrl;
 });
 
 lessonSchema.set('toJSON', { virtuals: true });

@@ -6,6 +6,9 @@ import { toast } from 'sonner';
 import { Badge, Crumb, KIND_LABELS, KIND_TONE, Progress, SECTION_LABELS, formatBytes } from '../components/bits';
 import { SkeletonLesson } from '../components/Skeleton';
 import { usePageMeta } from '../lib/meta';
+import { lessonVideo } from '../lib/video';
+
+const VIDEO_PROVIDER_LABEL = { youtube: 'يوتيوب', facebook: 'فيسبوك', vimeo: 'فيميو' };
 
 let iframeApiPromise = null;
 
@@ -56,15 +59,18 @@ export default function Lesson() {
 
   // Track real watch time through the YouTube player and save it as we go.
   useEffect(() => {
-    if (!data || !data.lesson.youtubeId || !user || !playing) return undefined;
+    if (!data || !user || !playing) return undefined;
     if (user.role === 'admin') return undefined; // a teacher's viewing is not a student's progress
+    // only YouTube reports play time back to us; Facebook and Vimeo have no feed
+    const tracked = lessonVideo(data.lesson);
+    if (!tracked.tracksWatch) return undefined;
     let interval;
     let disposed = false;
 
     loadIframeApi().then((YT) => {
       if (disposed || !holderRef.current) return;
       playerRef.current = new YT.Player(holderRef.current, {
-        videoId: data.lesson.youtubeId,
+        videoId: tracked.id,
         playerVars: { rel: 0, modestbranding: 1 },
         events: {
           onReady: () => {
@@ -192,6 +198,7 @@ export default function Lesson() {
   const { lesson, breadcrumb, quizzes, prevLesson, nextLesson, progress } = data;
   const completed = Boolean(progress.completed || (saved && saved.completed));
   const color = breadcrumb.subject ? breadcrumb.subject.color : 'var(--primary)';
+  const video = lessonVideo(lesson);
 
   return (
     <div className="container page">
@@ -206,53 +213,90 @@ export default function Lesson() {
 
       <div className="lesson-layout">
         <div>
-          {lesson.youtubeId ? (
+          {video.hasVideo ? (
             <>
-              <div className="player">
-                {playing ? (
-                  <iframe
-                    ref={holderRef}
-                    id="yt-player"
-                    src={`https://www.youtube-nocookie.com/embed/${lesson.youtubeId}?rel=0&modestbranding=1&enablejsapi=1&autoplay=1`}
-                    title={lesson.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <button type="button" className="player-poster" onClick={() => setPlaying(true)} aria-label="شغّل الفيديو">
-                    <img src={`https://i.ytimg.com/vi/${lesson.youtubeId}/hqdefault.jpg`} alt="" />
-                    <span className="player-play">
-                      <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5.5v13l11-6.5z" />
-                      </svg>
-                    </span>
-                    {lesson.durationMinutes ? <span className="player-time">{lesson.durationMinutes}:00</span> : null}
-                  </button>
-                )}
-              </div>
-              <div className="watch-bar">
-                <span style={{ width: 120 }}><Progress value={completed ? 100 : Math.max(watched, progress.watchedPercent)} color={color} /></span>
-                <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{(completed ? 100 : Math.max(watched, progress.watchedPercent))}%</span>
-                <span>اتشاف</span>
-                {completed ? <Badge tone="green">خلصت الدرس</Badge> : null}
-                {user && user.role !== 'admin' ? (
-                  completed ? (
-                    <button type="button" className="link-btn" style={{ marginInlineStart: 'auto' }} onClick={unmarkWatched}>
-                      ترجّع عن الإكمال
-                    </button>
+              <div className={`player${video.provider === 'youtube' ? '' : ` player-${video.provider}`}`}>
+                {video.provider === 'youtube' ? (
+                  playing ? (
+                    <iframe
+                      ref={holderRef}
+                      id="yt-player"
+                      src={`https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&enablejsapi=1&autoplay=1`}
+                      title={lesson.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
                   ) : (
-                    <button type="button" className="link-btn" style={{ marginInlineStart: 'auto' }} onClick={markWatched}>
-                      علّمه كمكتمل
+                    <button type="button" className="player-poster" onClick={() => setPlaying(true)} aria-label="شغّل الفيديو">
+                      <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" />
+                      <span className="player-play">
+                        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+                          <path d="M8 5.5v13l11-6.5z" />
+                        </svg>
+                      </span>
+                      {lesson.durationMinutes ? <span className="player-time">{lesson.durationMinutes}:00</span> : null}
                     </button>
                   )
-                ) : null}
-                {!user ? (
-                  <Link to="/login" className="link-btn" style={{ marginInlineStart: 'auto' }}>
-                    سجّل دخولك عشان تتحفظ نسبتك
-                  </Link>
-                ) : null}
-                {saved && !completed ? <span className="tiny muted">اتحفظ</span> : null}
+                ) : (
+                  <iframe
+                    src={video.embedUrl}
+                    title={lesson.title}
+                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                )}
               </div>
+              {video.tracksWatch ? (
+                <div className="watch-bar">
+                  <span style={{ width: 120 }}><Progress value={completed ? 100 : Math.max(watched, progress.watchedPercent)} color={color} /></span>
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{(completed ? 100 : Math.max(watched, progress.watchedPercent))}%</span>
+                  <span>اتشاف</span>
+                  {completed ? <Badge tone="green">خلصت الدرس</Badge> : null}
+                  {user && user.role !== 'admin' ? (
+                    completed ? (
+                      <button type="button" className="link-btn" style={{ marginInlineStart: 'auto' }} onClick={unmarkWatched}>
+                        ترجّع عن الإكمال
+                      </button>
+                    ) : (
+                      <button type="button" className="link-btn" style={{ marginInlineStart: 'auto' }} onClick={markWatched}>
+                        علّمه كمكتمل
+                      </button>
+                    )
+                  ) : null}
+                  {!user ? (
+                    <Link to="/login" className="link-btn" style={{ marginInlineStart: 'auto' }}>
+                      سجّل دخولك عشان تتحفظ نسبتك
+                    </Link>
+                  ) : null}
+                  {saved && !completed ? <span className="tiny muted">اتحفظ</span> : null}
+                </div>
+              ) : (
+                <div className="watch-bar">
+                  {completed ? (
+                    <Badge tone="green">خلصت الدرس</Badge>
+                  ) : (
+                    <span className="small muted">
+                      الفيديو ده على {VIDEO_PROVIDER_LABEL[video.provider] || 'مصدر خارجي'} ومش بيبعتلنا نسبة المشاهدة — علّم الدرس كمكتمل لما تخلصه.
+                    </span>
+                  )}
+                  {user && user.role !== 'admin' ? (
+                    completed ? (
+                      <button type="button" className="link-btn" style={{ marginInlineStart: 'auto' }} onClick={unmarkWatched}>
+                        ترجّع عن الإكمال
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn-sm" style={{ marginInlineStart: 'auto' }} onClick={markDone}>
+                        خلصت الدرس
+                      </button>
+                    )
+                  ) : null}
+                  {!user ? (
+                    <Link to="/login" className="link-btn" style={{ marginInlineStart: 'auto' }}>
+                      سجّل دخولك عشان تتحفظ نسبتك
+                    </Link>
+                  ) : null}
+                </div>
+              )}
             </>
           ) : (
             <div className="player-empty">
@@ -263,7 +307,7 @@ export default function Lesson() {
             </div>
           )}
 
-          {!lesson.youtubeId ? (
+          {!video.hasVideo ? (
             <div className="watch-bar">
               {completed ? <Badge tone="green">خلصت الدرس</Badge> : <span className="small muted">الدرس ده من غير فيديو — علّمه كمكتمل لما تخلص المذكرة والكويز.</span>}
               {user && user.role !== 'admin' ? (

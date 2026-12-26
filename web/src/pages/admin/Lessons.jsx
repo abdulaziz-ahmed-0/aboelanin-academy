@@ -9,6 +9,16 @@ import CollapsibleRows from '../../components/CollapsibleRows';
 import { readCollapse, writeCollapse } from '../../lib/collapse';
 import { useAuth } from '../../context/AuthContext';
 
+const VIDEO_BADGE = { youtube: 'فيديو', facebook: 'فيديو فيسبوك', vimeo: 'فيديو فيميو' };
+
+// a lesson saved before other providers existed only has youtubeId
+function videoBadge(lesson) {
+  const provider = lesson.videoProvider || (lesson.youtubeId ? 'youtube' : '');
+  const hasVideo = provider === 'facebook' ? Boolean(lesson.videoUrl) : Boolean(provider && (lesson.videoId || lesson.youtubeId));
+  if (hasVideo) return <Badge tone="teal">{VIDEO_BADGE[provider] || 'فيديو'}</Badge>;
+  return lesson.videoPending ? <Badge tone="amber">هيتسجل بعدين</Badge> : <Badge tone="rose">بدون فيديو</Badge>;
+}
+
 export default function AdminLessons() {
   const navigate = useNavigate();
   const [lessons, setLessons] = useState([]);
@@ -180,7 +190,7 @@ export default function AdminLessons() {
         </td>
         <td className="small muted" data-label="القسم">{section ? section.title : '—'}</td>
         <td data-label="الفيديو">
-          {lesson.youtubeId ? <Badge tone="teal">فيديو</Badge> : lesson.videoPending ? <Badge tone="amber">هيتسجل بعدين</Badge> : <Badge tone="rose">بدون فيديو</Badge>}
+          {videoBadge(lesson)}
         </td>
         <td className="cell-actions">
           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>

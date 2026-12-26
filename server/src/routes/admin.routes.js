@@ -2,7 +2,7 @@ const express = require('express');
 const controller = require('../controllers/admin.controller');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { lessonRules, questionRules, quizRules, sectionRules } = require('../validators/content.validators');
+const { lessonRules, lessonUpdateRules, questionRules, quizRules, sectionRules } = require('../validators/content.validators');
 
 const router = express.Router();
 
@@ -42,7 +42,7 @@ router.get('/lessons', controller.listLessons);
 router.get('/lessons/:id/editor', controller.lessonEditor);
 router.patch('/lessons/reorder', controller.reorder);
 router.post('/lessons', lessonRules, validate, controller.createLesson);
-router.patch('/lessons/:id', controller.updateLesson);
+router.patch('/lessons/:id', lessonUpdateRules, validate, controller.updateLesson);
 router.delete('/lessons/:id', controller.deleteLesson);
 
 router.get('/uploads/status', controller.uploadStatus);

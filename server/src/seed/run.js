@@ -13,7 +13,7 @@ const User = require('../models/User');
 const LessonProgress = require('../models/LessonProgress');
 const ParentLink = require('../models/ParentLink');
 const grades = require('./content');
-const { youtubeId } = require('../utils/youtube');
+const build = require('./build');
 const { token } = require('../utils/random');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,136 +36,7 @@ async function run() {
     ParentLink.deleteMany({}),
   ]);
 
-  let counters = { grades: 0, subjects: 0, units: 0, sections: 0, lessons: 0, questions: 0, quizzes: 0 };
-  const subjectIndex = new Map();
-
-  for (const gradeData of grades) {
-    const grade = await Grade.create({
-      slug: gradeData.slug,
-      title: gradeData.title,
-      stage: gradeData.stage,
-      stageTitle: gradeData.stageTitle,
-      description: gradeData.description,
-      order: gradeData.order,
-    });
-    counters.grades += 1;
-
-    for (const [subjectOrder, subjectData] of gradeData.subjects.entries()) {
-      const subject = await Subject.create({
-        slug: subjectData.slug,
-        title: subjectData.title,
-        grade: grade._id,
-        color: subjectData.color,
-        description: subjectData.description,
-        order: subjectOrder,
-      });
-      counters.subjects += 1;
-
-      // the question bank for this subject, built once
-      const bank = [];
-      for (const question of subjectData.questions || []) {
-        const doc = await Question.create({
-          subject: subject._id,
-          type: question.type,
-          text: question.text,
-          options: question.type === 'truefalse' ? ['صح', 'غلط'] : question.options || [],
-          correctIndex: question.type === 'mcq' ? question.correctIndex : null,
-          correctBoolean: question.type === 'truefalse' ? question.correctBoolean : null,
-          acceptedAnswers: question.type === 'fill' ? question.acceptedAnswers || [] : [],
-          explanation: question.explanation || '',
-        });
-        bank.push(doc);
-        counters.questions += 1;
-      }
-
-      let lessonOrder = 0;
-      for (const [unitOrder, unitData] of (subjectData.units || []).entries()) {
-        const unit = await Unit.create({
-          subject: subject._id,
-          title: unitData.title,
-          description: unitData.description,
-          order: unitOrder,
-        });
-        counters.units += 1;
-
-        for (const [sectionOrder, sectionData] of (unitData.sections || []).entries()) {
-          const section = await Section.create({
-            unit: unit._id,
-            subject: subject._id,
-            kind: sectionData.kind,
-            title: sectionData.title,
-            description: sectionData.description,
-            order: sectionOrder,
-          });
-          counters.sections += 1;
-
-          for (const lessonData of sectionData.lessons || []) {
-            const id = lessonData.youtubeId || youtubeId(lessonData.youtubeUrl);
-            await Lesson.create({
-              subject: subject._id,
-              unit: unit._id,
-              section: section._id,
-              title: lessonData.title,
-              description: lessonData.description,
-              youtubeUrl: id ? `https://www.youtube.com/watch?v=${id}` : '',
-              youtubeId: id,
-              pdfUrl: lessonData.pdfUrl || '',
-              durationMinutes: lessonData.durationMinutes || 0,
-              order: lessonOrder,
-              isPublished: true,
-            });
-            lessonOrder += 1;
-            counters.lessons += 1;
-          }
-
-          for (const [quizOrder, quizData] of (sectionData.quizzes || []).entries()) {
-            const questions = (quizData.q || [])
-              .map((index, order) => (bank[index] ? { question: bank[index]._id, points: 1, order } : null))
-              .filter(Boolean);
-            await Quiz.create({
-              title: quizData.title,
-              description: quizData.description || '',
-              kind: quizData.kind,
-              subject: subject._id,
-              unit: unit._id,
-              section: section._id,
-              questions,
-              durationMinutes: quizData.durationMinutes || 0,
-              solutionVideoId: quizData.solutionVideoId ? youtubeId(quizData.solutionVideoId) : '',
-              solutionVideoUrl: quizData.solutionVideoId ? `https://www.youtube.com/watch?v=${youtubeId(quizData.solutionVideoId)}` : '',
-              solutionNote: quizData.solutionNote || '',
-              order: quizOrder,
-            });
-            counters.quizzes += 1;
-          }
-        }
-      }
-
-      for (const [quizOrder, quizData] of (subjectData.exams || []).entries()) {
-        const questions = (quizData.q || [])
-          .map((index, order) => (bank[index] ? { question: bank[index]._id, points: 1, order } : null))
-          .filter(Boolean);
-        await Quiz.create({
-          title: quizData.title,
-          description: quizData.description || '',
-          kind: quizData.kind || 'exam',
-          subject: subject._id,
-          questions,
-          durationMinutes: quizData.durationMinutes || 0,
-          isFreeForAll: Boolean(quizData.free),
-          windowFrom: quizData.free ? new Date() : null,
-          windowTo: quizData.free ? new Date(Date.now() + (quizData.windowDays || 7) * DAY) : null,
-          solutionVideoId: quizData.solutionVideoId ? youtubeId(quizData.solutionVideoId) : '',
-          solutionNote: quizData.solutionNote || '',
-          order: quizOrder,
-        });
-        counters.quizzes += 1;
-      }
-
-      subjectIndex.set(subjectData.slug, { subject, grade, bank });
-    }
-  }
-
+  const { counters, subjectIndex } = await build.createContent(grades);
   console.log('[seed] content', counters);
 
   // ---------------------------------------------------------------- accounts
