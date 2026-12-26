@@ -7,6 +7,8 @@ import { Badge, KIND_LABELS, KIND_TONE } from '../../components/bits';
 import { SingleFileUpload } from '../../components/Upload';
 import { checkFile, kindFromFilename, uploadFile } from '../../lib/upload';
 import { SkeletonForm } from '../../components/Skeleton';
+import { useConfirm } from '../../components/ConfirmDialog';
+import { subjectLabel } from '../../lib/subjectLabel';
 
 const EMPTY = {
   title: '',
@@ -24,6 +26,7 @@ const EMPTY = {
 };
 
 export default function LessonEditor() {
+  const confirm = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const editing = Boolean(id);
@@ -238,7 +241,13 @@ export default function LessonEditor() {
   }
 
   async function removeLesson() {
-    if (!window.confirm('تحذف الدرس ده؟')) return;
+    const sure = await confirm({
+      title: 'تحذف الدرس ده؟',
+      body: 'الدرس ومذكرته ومواده هيتشالوا من المنصة، ومش هينفع نرجّعهم.',
+      confirmLabel: 'أيوه، احذفه',
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await api(`/admin/lessons/${id}`, { method: 'DELETE' });
       toast.success('الدرس اتشال');
@@ -296,14 +305,9 @@ export default function LessonEditor() {
               <label htmlFor="subject">المادة</label>
               <select id="subject" value={form.subject} onChange={(event) => set('subject', event.target.value)} required>
                 <option value="">اختار المادة</option>
-                {visibleSubjects.map((subject) => {
-                  const grade = grades.find((row) => row._id === String(subject.grade && subject.grade._id ? subject.grade._id : subject.grade));
-                  return (
-                    <option key={subject._id} value={subject._id}>
-                      {grade ? `${grade.title} — ` : ''}{subject.title}
-                    </option>
-                  );
-                })}
+                {visibleSubjects.map((subject) => (
+                  <option key={subject._id} value={subject._id}>{subjectLabel(subject, grades)}</option>
+                ))}
               </select>
               {fieldErrors.subject ? <span className="field-error">{fieldErrors.subject}</span> : null}
             </div>

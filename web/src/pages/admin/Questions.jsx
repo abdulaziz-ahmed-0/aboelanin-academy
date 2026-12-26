@@ -10,6 +10,8 @@ import CollapsibleRows from '../../components/CollapsibleRows';
 import { readCollapse, writeCollapse } from '../../lib/collapse';
 import { useAuth } from '../../context/AuthContext';
 import { SkeletonRows } from '../../components/Skeleton';
+import { subjectLabel } from '../../lib/subjectLabel';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 const TYPE_LABELS = { mcq: 'اختر من متعدد', truefalse: 'صح وغلط', fill: 'أكمل' };
 
@@ -28,6 +30,7 @@ const EMPTY = {
 };
 
 export default function AdminQuestions() {
+  const confirm = useConfirm();
   const [questions, setQuestions] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [grades, setGrades] = useState([]);
@@ -139,7 +142,13 @@ export default function AdminQuestions() {
   }
 
   async function remove(question) {
-    if (!window.confirm('تحذف السؤال؟ هيتشال من كل الكويزات اللي فيه.')) return;
+    const sure = await confirm({
+      title: 'تحذف السؤال ده؟',
+      body: 'هيتشال من بنك الأسئلة ومن كل الكويزات اللي فيه، ومش هينفع نرجّعه.',
+      confirmLabel: 'أيوه، احذفه',
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await api(`/admin/questions/${question._id}`, { method: 'DELETE' });
       setQuestions((current) => current.filter((item) => item._id !== question._id));
@@ -182,19 +191,20 @@ export default function AdminQuestions() {
 
       <QuestionImport
         subjects={subjects}
+        grades={grades}
         lessons={lessons}
         configured={uploadsConfigured}
         defaultSubject={filter.subject}
         onSaved={load}
       />
-      <ImageBatch subjects={subjects} lessons={lessons} configured={uploadsConfigured} onSaved={load} />
+      <ImageBatch subjects={subjects} grades={grades} lessons={lessons} configured={uploadsConfigured} onSaved={load} />
 
       <div className="filters-bar">
         <input value={filter.q} onChange={(event) => setFilter((current) => ({ ...current, q: event.target.value }))} placeholder="دوّر في نص الأسئلة…" aria-label="بحث في الأسئلة" />
         <select value={filter.subject} onChange={(event) => setFilter((current) => ({ ...current, subject: event.target.value }))} aria-label="المادة">
           <option value="">كل المواد</option>
           {subjects.map((subject) => (
-            <option key={subject._id} value={subject._id}>{subject.title}</option>
+            <option key={subject._id} value={subject._id}>{subjectLabel(subject, grades)}</option>
           ))}
         </select>
         <select value={filter.type} onChange={(event) => setFilter((current) => ({ ...current, type: event.target.value }))} aria-label="النوع">
@@ -224,7 +234,7 @@ export default function AdminQuestions() {
               <select id="qSubject" value={form.subject} onChange={(event) => setForm((current) => ({ ...current, subject: event.target.value }))} required>
                 <option value="">اختار المادة</option>
                 {subjects.map((subject) => (
-                  <option key={subject._id} value={subject._id}>{subject.title}</option>
+                  <option key={subject._id} value={subject._id}>{subjectLabel(subject, grades)}</option>
                 ))}
               </select>
             </div>

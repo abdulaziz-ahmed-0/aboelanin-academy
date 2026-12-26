@@ -2596,6 +2596,28 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
+.confirm-card { width: min(420px, 96vw); }
+
+.confirm-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.confirm-body {
+  margin: 0;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.confirm-actions .btn { flex: 1 1 0; justify-content: center; }
+
 .temp-password {
   margin: 14px 0 6px;
   padding: 16px;

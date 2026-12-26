@@ -2,6 +2,7 @@ import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useSta
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
 import Toaster from './components/Toaster';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import Footer from './components/Footer';
 import {
   SkeletonAccount,
@@ -150,70 +151,72 @@ export default function App() {
   usePrefetchVisible(mainRef);
 
   return (
-    <div className="app">
-      <NavProgress active={pending} />
-      <Toaster />
-      <ScrollTop />
-      <Header />
-      <main ref={mainRef}>
-        <Suspense fallback={<RouteSkeleton />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/stages" element={<Stages />} />
-            <Route path="/grade/:slug" element={<Grade />} />
-            <Route path="/subject/:slug" element={<Subject />} />
-            <Route path="/lesson/:id" element={<Lesson />} />
-            {/* open to guests: the free trial exam runs without an account, and the
-                quiz page itself asks for one when the paper is not free */}
-            <Route path="/quiz/:id" element={<Quiz />} />
-            <Route path="/result/:attemptId" element={<Result />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route
-              path="/change-password"
-              element={
-                <RequireAuth allowTemporary>
-                  <ChangePassword />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/account"
-              element={
-                <RequireAuth>
-                  <Account />
-                </RequireAuth>
-              }
-            />
-            <Route path="/parent/:token" element={<ParentReport />} />
-            <Route path="/about" element={<About />} />
-            <Route
-              path="/admin"
-              element={
-                <RequireAdmin>
-                  <AdminLayout />
-                </RequireAdmin>
-              }
-            >
-              <Route index element={<AdminDashboard />} />
-              <Route path="lessons" element={<AdminLessons />} />
-              <Route path="lessons/new" element={<LessonEditor />} />
-              <Route path="lessons/:id" element={<LessonEditor />} />
-              <Route path="questions" element={<AdminQuestions />} />
-              <Route path="quizzes" element={<AdminQuizzes />} />
-              <Route path="quizzes/new" element={<QuizBuilder />} />
-              <Route path="quizzes/:id" element={<QuizBuilder />} />
-              <Route path="quizzes/:id/results" element={<AdminQuizResults />} />
-              <Route path="review" element={<AdminReview />} />
-              <Route path="students" element={<AdminStudents />} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </main>
-      <Footer />
-    </div>
+    <ConfirmProvider>
+      <div className="app">
+        <NavProgress active={pending} />
+        <Toaster />
+        <ScrollTop />
+        <Header />
+        <main ref={mainRef}>
+          <Suspense fallback={<RouteSkeleton />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/stages" element={<Stages />} />
+              <Route path="/grade/:slug" element={<Grade />} />
+              <Route path="/subject/:slug" element={<Subject />} />
+              <Route path="/lesson/:id" element={<Lesson />} />
+              {/* open to guests: the free trial exam runs without an account, and the
+                  quiz page itself asks for one when the paper is not free */}
+              <Route path="/quiz/:id" element={<Quiz />} />
+              <Route path="/result/:attemptId" element={<Result />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route
+                path="/change-password"
+                element={
+                  <RequireAuth allowTemporary>
+                    <ChangePassword />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/account"
+                element={
+                  <RequireAuth>
+                    <Account />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/parent/:token" element={<ParentReport />} />
+              <Route path="/about" element={<About />} />
+              <Route
+                path="/admin"
+                element={
+                  <RequireAdmin>
+                    <AdminLayout />
+                  </RequireAdmin>
+                }
+              >
+                <Route index element={<AdminDashboard />} />
+                <Route path="lessons" element={<AdminLessons />} />
+                <Route path="lessons/new" element={<LessonEditor />} />
+                <Route path="lessons/:id" element={<LessonEditor />} />
+                <Route path="questions" element={<AdminQuestions />} />
+                <Route path="quizzes" element={<AdminQuizzes />} />
+                <Route path="quizzes/new" element={<QuizBuilder />} />
+                <Route path="quizzes/:id" element={<QuizBuilder />} />
+                <Route path="quizzes/:id/results" element={<AdminQuizResults />} />
+                <Route path="review" element={<AdminReview />} />
+                <Route path="students" element={<AdminStudents />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </main>
+        <Footer />
+      </div>
+    </ConfirmProvider>
   );
 }

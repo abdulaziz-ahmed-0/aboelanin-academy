@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '../../api/client';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 /**
  * Units of one subject: create, rename, reorder, delete.
@@ -11,6 +12,7 @@ import { api } from '../../api/client';
  * move them into another unit or delete them with it.
  */
 export default function UnitsManager({ subjects, units, sections, subjectId, onChanged }) {
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,9 +97,16 @@ export default function UnitsManager({ subjects, units, sections, subjectId, onC
       const first = await api(`/admin/units/${unit._id}`, { method: 'DELETE' }).catch((err) => err);
       if (first && first.status === 409) {
         const inside = count || Number((first.message.match(/(\d+)/) || [])[1] || 0);
-        const moveTo = others.length
-          ? window.confirm(`الوحدة «${unit.title}» فيها ${inside} درس.\n\nموافق ننقلهم لوحدة تانية؟ (لو رفضت، الدروس هتتمسح مع الوحدة)`)
-          : window.confirm(`الوحدة «${unit.title}» فيها ${inside} درس، ومفيش وحدة تانية تنقلهم لها.\n\nموافق نمسح الوحدة ودروسها؟`);
+        const moveTo = await confirm({
+          title: `الوحدة «${unit.title}» فيها ${inside} درس`,
+          body: others.length
+            ? 'الدروس هتتنقل لوحدة تانية، والوحدة نفسها هتتشال.'
+            : 'مفيش وحدة تانية تنقلهم لها، فالوحدة ودروسها هيتشالوا مع بعض.',
+          confirmLabel: others.length ? 'انقلهم واحذف الوحدة' : 'امسح الوحدة ودروسها',
+          danger: true,
+        });
+        // cancelling means nothing happens: the unit and its lessons stay as they are
+        if (!moveTo) return;
         const query = moveTo && others.length ? `?lessons=move&target=${others[0]._id}` : '?lessons=delete';
         await api(`/admin/units/${unit._id}${query}`, { method: 'DELETE' });
         toast.success(moveTo && others.length ? 'الوحدة اتشالت والدروس اتنقلت' : 'الوحدة ودروسها اتشالوا');

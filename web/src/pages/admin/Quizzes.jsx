@@ -7,8 +7,10 @@ import { Skeleton } from '../../components/Skeleton';
 import CollapsibleRows from '../../components/CollapsibleRows';
 import { readCollapse, writeCollapse } from '../../lib/collapse';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 export default function AdminQuizzes() {
+  const confirm = useConfirm();
   const [quizzes, setQuizzes] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [grades, setGrades] = useState([]);
@@ -57,7 +59,13 @@ export default function AdminQuizzes() {
   }, [quizzes, filter.q]);
 
   async function remove(quiz) {
-    if (!window.confirm(`تحذف «${quiz.title}» وكل محاولات الطلبة عليه؟ مش هينفع نرجّعه.`)) return;
+    const sure = await confirm({
+      title: 'تحذف الكويز ده؟',
+      body: `«${quiz.title}» وكل محاولات الطلبة عليه هيتشالوا، ومش هينفع نرجّعهم.`,
+      confirmLabel: 'أيوه، احذفه',
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await api(`/admin/quizzes/${quiz._id}`, { method: 'DELETE' });
       setQuizzes((current) => current.filter((item) => item._id !== quiz._id));
@@ -104,7 +112,7 @@ export default function AdminQuizzes() {
         <select value={filter.subject} onChange={(event) => setFilter((current) => ({ ...current, subject: event.target.value }))} aria-label="المادة">
           <option value="">كل المواد</option>
           {subjects.map((subject) => (
-            <option key={subject._id} value={subject._id}>{subject.title}</option>
+            <option key={subject._id} value={subject._id}>{subjectLabel(subject, grades)}</option>
           ))}
         </select>
         <select value={filter.kind} onChange={(event) => setFilter((current) => ({ ...current, kind: event.target.value }))} aria-label="النوع">

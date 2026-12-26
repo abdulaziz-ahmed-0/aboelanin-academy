@@ -8,6 +8,8 @@ import UnitsManager from './UnitsManager';
 import CollapsibleRows from '../../components/CollapsibleRows';
 import { readCollapse, writeCollapse } from '../../lib/collapse';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../components/ConfirmDialog';
+import { subjectLabel } from '../../lib/subjectLabel';
 
 const VIDEO_BADGE = { youtube: 'فيديو', facebook: 'فيديو فيسبوك', vimeo: 'فيديو فيميو' };
 
@@ -20,6 +22,7 @@ function videoBadge(lesson) {
 }
 
 export default function AdminLessons() {
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [lessons, setLessons] = useState([]);
   const [grades, setGrades] = useState([]);
@@ -114,7 +117,13 @@ export default function AdminLessons() {
   }
 
   async function remove(lesson) {
-    if (!window.confirm(`تحذف الدرس «${lesson.title}»؟ الكويزات اللي عليه هتفضل بس مش هتكون مربوطة بيه.`)) return;
+    const sure = await confirm({
+      title: 'تحذف الدرس ده؟',
+      body: `«${lesson.title}» هيتشال من المنصة. الكويزات اللي عليه هتفضل موجودة، بس مش هتكون مربوطة بيه.`,
+      confirmLabel: 'أيوه، احذفه',
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await api(`/admin/lessons/${lesson._id}`, { method: 'DELETE' });
       setLessons((current) => current.filter((item) => item._id !== lesson._id));
@@ -248,7 +257,7 @@ export default function AdminLessons() {
         >
           <option value="">كل المواد</option>
           {visibleSubjects.map((subject) => (
-            <option key={subject._id} value={subject._id}>{subject.title}</option>
+            <option key={subject._id} value={subject._id}>{subjectLabel(subject, grades)}</option>
           ))}
         </select>
         <select

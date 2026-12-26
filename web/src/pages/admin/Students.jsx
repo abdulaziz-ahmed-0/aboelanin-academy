@@ -3,8 +3,10 @@ import { toast } from 'sonner';
 import { api } from '../../api/client';
 import { Badge, Empty } from '../../components/bits';
 import { Skeleton } from '../../components/Skeleton';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 export default function AdminStudents() {
+  const confirm = useConfirm();
   const [students, setStudents] = useState([]);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -45,9 +47,11 @@ export default function AdminStudents() {
   }, [students]);
 
   async function makeTempPassword(student) {
-    const sure = window.confirm(
-      `هتعمل باسورد مؤقت لـ ${student.name}؟\n\nكلمة السر القديمة هتبطل، وأي جلسة مفتوحة هتخرج، والطالب لازم يغيّرها أول ما يدخل.`
-    );
+    const sure = await confirm({
+      title: `هتعمل باسورد مؤقت لـ ${student.name}؟`,
+      body: 'كلمة السر القديمة هتبطل، وأي جلسة مفتوحة هتخرج، والطالب لازم يغيّرها أول ما يدخل.',
+      confirmLabel: 'أيوه، اعمل باسورد مؤقت',
+    });
     if (!sure) return;
     setTempBusy(student.id);
     try {
@@ -88,16 +92,16 @@ export default function AdminStudents() {
   }
 
   async function removeStudent(student) {
-    const sure = window.confirm(
-      `هتحذف حساب ${student.name} (${student.email}) نهائيًا؟\n\nده مش هيرجع: الحساب ومحاولات الكويزات وتقدمه في الدروس وروابط ولي الأمر بتاعته هتتمسح كلها.`
-    );
+    // one dialog asks the question and takes the typed name: no native confirm,
+    // and no second native prompt after it
+    const sure = await confirm({
+      title: `هتحذف حساب ${student.name} نهائيًا؟`,
+      body: `${student.email}\n\nده مش هيرجع: الحساب ومحاولات الكويزات وتقدمه في الدروس وروابط ولي الأمر بتاعته هتتمسح كلها.`,
+      confirmLabel: 'أيوه، احذف الحساب',
+      danger: true,
+      requireText: student.name,
+    });
     if (!sure) return;
-    const typed = window.prompt(`لو متأكد، اكتب اسم الطالب زي ما هو: ${student.name}`);
-    if (typed === null) return;
-    if (typed.trim() !== String(student.name).trim()) {
-      toast.error('الاسم مش مطابق — مفيش حاجة اتمسحت');
-      return;
-    }
     setDeleteBusy(student.id);
     try {
       const res = await api(`/admin/students/${student.id}`, { method: 'DELETE' });

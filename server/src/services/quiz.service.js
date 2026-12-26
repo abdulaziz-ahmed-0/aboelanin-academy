@@ -381,15 +381,18 @@ async function submitAttempt(attemptId, user, answersInput, options = {}) {
   const review = (quiz.questions || []).map((entry) => {
     const question = byId.get(String(entry.question));
     const answer = graded.find((row) => String(row.question) === String(entry.question));
+    // an answer that still waits for the teacher keeps the answer key hidden: showing
+    // it here would hand out the model answer while the question is still undecided
+    const revealed = quiz.showAnswers && !(answer && answer.pending);
     return {
       questionId: question._id,
       text: question.text,
       type: question.type,
       options: question.options,
-      correctIndex: quiz.showAnswers ? question.correctIndex : null,
-      correctBoolean: quiz.showAnswers ? question.correctBoolean : null,
-      acceptedAnswers: quiz.showAnswers ? question.acceptedAnswers : [],
-      explanation: quiz.showAnswers ? question.explanation : '',
+      correctIndex: revealed ? question.correctIndex : null,
+      correctBoolean: revealed ? question.correctBoolean : null,
+      acceptedAnswers: revealed ? question.acceptedAnswers : [],
+      explanation: revealed ? question.explanation : '',
       given: answer ? answer.value : '',
       isCorrect: answer ? answer.isCorrect : false,
       pending: answer ? Boolean(answer.pending) : false,
@@ -443,16 +446,19 @@ async function attemptDetail(attemptId, user, guestKey) {
 
   const review = attempt.answers.map((answer) => {
     const question = byId.get(String(answer.question));
+    // same rule as at submit time: while an answer waits for the teacher, the page the
+    // student opens must not show the accepted answers or the explanation
+    const revealed = showAnswers && !answer.pending;
     return {
       questionId: answer.question,
       text: question ? question.text : '',
       type: question ? question.type : '',
       options: question ? question.options : [],
       images: question ? question.images || [] : [],
-      correctIndex: showAnswers && question ? question.correctIndex : null,
-      correctBoolean: showAnswers && question ? question.correctBoolean : null,
-      acceptedAnswers: showAnswers && question ? question.acceptedAnswers : [],
-      explanation: showAnswers && question ? question.explanation : '',
+      correctIndex: revealed && question ? question.correctIndex : null,
+      correctBoolean: revealed && question ? question.correctBoolean : null,
+      acceptedAnswers: revealed && question ? question.acceptedAnswers : [],
+      explanation: revealed && question ? question.explanation : '',
       given: answer.value,
       isCorrect: answer.isCorrect,
       pending: Boolean(answer.pending),

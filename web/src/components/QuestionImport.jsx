@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { api, downloadFile } from '../api/client';
 import { DropZone } from './Upload';
 import { pdfToText } from '../lib/pdf';
+import { subjectLabel } from '../lib/subjectLabel';
 
 const TYPE_LABELS = { mcq: 'اختر من متعدد', truefalse: 'صح وغلط', fill: 'أكمل' };
 
@@ -12,7 +13,7 @@ function answerOf(row) {
   return (row.acceptedAnswers || []).join(' / ') || '—';
 }
 
-export default function QuestionImport({ subjects, lessons, configured, defaultSubject, onSaved }) {
+export default function QuestionImport({ subjects, grades = [], lessons, configured, defaultSubject, onSaved }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('file');
   const [rows, setRows] = useState([]);
@@ -291,7 +292,7 @@ export default function QuestionImport({ subjects, lessons, configured, defaultS
                   <select value={subject} onChange={(event) => setSubject(event.target.value)} aria-label="المادة">
                     <option value="">اختار المادة</option>
                     {subjects.map((entry) => (
-                      <option key={entry._id} value={entry._id}>{entry.title}</option>
+                      <option key={entry._id} value={entry._id}>{subjectLabel(entry, grades)}</option>
                     ))}
                   </select>
                   <select value={lesson} onChange={(event) => setLesson(event.target.value)} aria-label="الدرس">

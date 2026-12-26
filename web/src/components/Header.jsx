@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../lib/catalog';
+import { useConfirm } from './ConfirmDialog';
 
 function Icon({ name }) {
   const paths = {
@@ -25,6 +26,7 @@ const STAGE_LABELS = { prep: 'إعدادي', secondary: 'ثانوي' };
 export default function Header() {
   const { user, isAdmin, logout, theme, toggleTheme } = useAuth();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [openStage, setOpenStage] = useState('');
   // the shared catalog: one request for the whole page, refetched when the
@@ -108,10 +110,15 @@ export default function Header() {
                 className="icon-btn logout-btn"
                 aria-label="تسجيل الخروج"
                 title="تسجيل الخروج"
-                onClick={() => {
+                onClick={async () => {
                   // logging out by accident costs the student their place in a quiz:
                   // ask first, and the tap target is a full 44px like every other button
-                  if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
+                  const sure = await confirm({
+                    title: 'تسجيل الخروج من حسابك؟',
+                    body: 'لو كنت في نص كويز أو امتحان، الوقت بيكمل. الإجابات المحفوظة بتفضل في مكانها.',
+                    confirmLabel: 'أيوه، اخرج',
+                  });
+                  if (!sure) return;
                   logout();
                   navigate('/');
                 }}

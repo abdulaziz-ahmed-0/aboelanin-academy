@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { api } from '../../api/client';
 import { Badge, KIND_LABELS, KIND_TONE, formatDate } from '../../components/bits';
 import { SkeletonForm } from '../../components/Skeleton';
+import { useConfirm } from '../../components/ConfirmDialog';
+import { subjectLabel } from '../../lib/subjectLabel';
 
 const EMPTY = {
   title: '',
@@ -26,6 +28,7 @@ const EMPTY = {
 };
 
 export default function QuizBuilder() {
+  const confirm = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const editing = Boolean(id);
@@ -33,6 +36,7 @@ export default function QuizBuilder() {
   const [form, setForm] = useState(EMPTY);
   const [bank, setBank] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [grades, setGrades] = useState([]);
   const [sections, setSections] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [results, setResults] = useState(null);
@@ -45,7 +49,13 @@ export default function QuizBuilder() {
   useEffect(() => {
     async function load() {
       try {
-        const [subjectRes, sectionRes, lessonRes] = await Promise.all([api('/admin/subjects'), api('/admin/sections'), api('/admin/lessons')]);
+        const [subjectRes, sectionRes, lessonRes, gradeRes] = await Promise.all([
+          api('/admin/subjects'),
+          api('/admin/sections'),
+          api('/admin/lessons'),
+          api('/admin/grades').catch(() => ({ items: [] })),
+        ]);
+        setGrades(gradeRes.items || []);
         setSubjects(subjectRes.items);
         setSections(sectionRes.items);
         setLessons(lessonRes.items);
@@ -183,7 +193,13 @@ export default function QuizBuilder() {
   }
 
   async function remove() {
-    if (!window.confirm('تحذف الكويز وكل محاولات الطلبة عليه؟')) return;
+    const sure = await confirm({
+      title: 'تحذف الكويز ده؟',
+      body: 'كل محاولات الطلبة عليه هتتمسح معاه، ومش هينفع نرجّعه.',
+      confirmLabel: 'أيوه، احذفه',
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await api(`/admin/quizzes/${id}`, { method: 'DELETE' });
       toast.success('الكويز اتشال');
@@ -234,7 +250,7 @@ export default function QuizBuilder() {
               <select id="subject" value={form.subject} onChange={(event) => setForm((current) => ({ ...current, subject: event.target.value, section: '', lesson: '' }))} required>
                 <option value="">اختار المادة</option>
                 {subjects.map((subject) => (
-                  <option key={subject._id} value={subject._id}>{subject.title}</option>
+                  <option key={subject._id} value={subject._id}>{subjectLabel(subject, grades)}</option>
                 ))}
               </select>
             </div>

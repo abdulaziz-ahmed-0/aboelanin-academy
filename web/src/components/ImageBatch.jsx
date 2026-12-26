@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { DropZone } from './Upload';
 import Lightbox from './Lightbox';
 import { checkFile, uploadFile } from '../lib/upload';
+import { subjectLabel } from '../lib/subjectLabel';
 
 function emptyRow(url) {
   return { url, text: '', options: ['', ''], correctIndex: 0, points: 1 };
@@ -22,7 +23,7 @@ function problemsOf(row) {
  * The fast path for a paper exam: drop several photos, and each photo becomes its own
  * question with empty choices to fill in right here.
  */
-export default function ImageBatch({ subjects, lessons, configured, onSaved }) {
+export default function ImageBatch({ subjects, grades = [], lessons, configured, onSaved }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState([]);
   const [subject, setSubject] = useState('');
@@ -203,7 +204,7 @@ export default function ImageBatch({ subjects, lessons, configured, onSaved }) {
                   <select value={subject} onChange={(event) => setSubject(event.target.value)} aria-label="المادة">
                     <option value="">اختار المادة</option>
                     {subjects.map((entry) => (
-                      <option key={entry._id} value={entry._id}>{entry.title}</option>
+                      <option key={entry._id} value={entry._id}>{subjectLabel(entry, grades)}</option>
                     ))}
                   </select>
                   <select value={lesson} onChange={(event) => setLesson(event.target.value)} aria-label="الدرس">

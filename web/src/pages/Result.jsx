@@ -110,12 +110,12 @@ export default function Result() {
             ) : (
               <div className="small muted">
                 إجابتك:{' '}
-                <strong style={{ color: row.isCorrect ? 'var(--green)' : 'var(--rose)' }}>
+                <strong style={{ color: row.pending ? 'var(--muted)' : row.isCorrect ? 'var(--green)' : 'var(--rose)' }}>
                   {row.type === 'truefalse'
                     ? String(row.given) === 'true' ? 'صح' : String(row.given) === 'false' ? 'غلط' : '—'
                     : row.given || '—'}
                 </strong>
-                {row.correctIndex === null && row.acceptedAnswers && row.acceptedAnswers.length && !row.isCorrect ? (
+                {!row.pending && row.correctIndex === null && row.acceptedAnswers && row.acceptedAnswers.length && !row.isCorrect ? (
                   <span> · الصح: {row.acceptedAnswers[0]}</span>
                 ) : null}
               </div>
