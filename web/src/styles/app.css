@@ -271,6 +271,132 @@ main { flex: 1; }
 
 .menu-btn { display: none; }
 
+/* «عن المستر»: the same disc art beside the name, then the three sections */
+.about-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  align-items: center;
+  padding-block: 26px 6px;
+  margin-bottom: 8px;
+}
+
+.hero-art.about-art { min-height: 520px; }
+.hero-art.about-art .disc { width: 482px; height: 482px; }
+.hero-art.about-art .ring { width: 520px; height: 520px; bottom: -4px; }
+.hero-art.about-art img { height: 520px; }
+
+.hero-art.about-art .about-clip {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 482px;
+  height: 482px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 2;
+}
+
+.hero-art.about-art .about-clip img { height: 520px; width: auto; max-width: none; }
+
+.about-intro h1 { margin: 10px 0 8px; font-size: clamp(26px, 3.2vw, 40px); }
+.about-intro p { color: var(--muted); margin: 0; max-width: 46ch; }
+
+.about-section { margin-bottom: 26px; }
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  margin: 0 0 14px;
+}
+
+.sec-head::before {
+  content: "";
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--amber);
+  flex: 0 0 4px;
+}
+
+.about-section .card p { margin: 0; line-height: 1.9; }
+
+.stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+.stage-pill {
+  position: relative;
+  padding: 16px 18px 16px 18px;
+  padding-inline-start: 30px;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+
+.stage-pill::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 24px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.about-cta { display: flex; justify-content: flex-start; margin-top: 14px; }
+
+.contact-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+
+.chip a { color: var(--primary); }
+
+@media (max-width: 900px) {
+  .hero-art.about-art { min-height: 420px; }
+  .hero-art.about-art .disc { width: 380px; height: 380px; }
+  .hero-art.about-art .about-clip { width: 380px; height: 380px; }
+  .hero-art.about-art .about-clip img { height: 412px; }
+  .hero-art.about-art .ring { width: 412px; height: 412px; }
+  .hero-art.about-art img { height: 412px; }
+}
+
+@media (max-width: 760px) {
+  .about-hero { grid-template-columns: 1fr; gap: 14px; padding-block: 18px 6px; }
+  .hero-art.about-art { min-height: 350px; margin-top: 6px; }
+  .hero-art.about-art .disc { width: 300px; height: 300px; }
+  .hero-art.about-art .about-clip { width: 300px; height: 300px; }
+  .hero-art.about-art .about-clip img { height: 336px; }
+  .hero-art.about-art .ring { width: 336px; height: 336px; bottom: -6px; }
+  .hero-art.about-art img { height: 336px; }
+  .stage-grid { grid-template-columns: 1fr; }
+  .contact-chips { flex-direction: column; align-items: flex-start; }
+}
+
+/* the logout is an icon button like the theme and the menu: a full 44px target, with
+   its label kept on wide screens and dropped on phones where space is tight */
+.logout-btn { width: auto; padding-inline: 10px; gap: 6px; grid-auto-flow: column; }
+.logout-btn svg { width: 18px; height: 18px; }
+.logout-label { font-size: 13px; }
+.logout-btn:hover { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 40%, transparent); }
+
 .user-chip {
   display: flex;
   align-items: center;
@@ -368,12 +494,97 @@ main { flex: 1; }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* -------------------------------------------------------------- hero */
+/* the hero: the teacher's photo on one side, the words and the buttons on the other */
 .hero {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 26px;
   align-items: center;
   padding-block: 34px 26px;
+}
+
+/* the hero art: the cut-out standing on a turquoise disc, a soft ring around the
+   disc and a dashed amber ring outside it */
+.hero-art {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 470px;
+}
+
+.hero-art .disc {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 392px;
+  height: 392px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #4fb3d9 0%, #1f7fa8 45%, #1f6f8b 100%);
+  box-shadow: 0 0 0 14px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.hero-art .ring {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 436px;
+  height: 436px;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--amber) 65%, transparent);
+}
+
+.hero-art img {
+  position: relative;
+  height: 462px;
+  width: auto;
+  display: block;
+}
+
+/* «اللي بيميز المنصة»: four cards under the hero */
+.features { margin-bottom: 22px; }
+.features h2 { font-size: 18px; margin: 0 0 12px; }
+
+.feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.f-card {
+  display: flex;
+  direction: rtl;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.f-card p { margin: 0; font-size: 14.5px; line-height: 1.8; }
+
+.f-ico {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.f-ico svg { width: 16px; height: 16px; }
+
+@media (max-width: 760px) {
+  /* the photo first and full width, the words under it */
+  .hero { grid-template-columns: 1fr; gap: 18px; padding-block: 18px 20px; }
+  .hero-art { order: -1; min-height: 330px; margin-bottom: 6px; }
+  .hero-art .disc { width: 250px; height: 250px; }
+  .hero-art .ring { width: 282px; height: 282px; }
+  .hero-art img { height: 300px; }
+  .feat-grid { grid-template-columns: 1fr; }
 }
 
 .hero h1 {
@@ -1873,7 +2084,24 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   /* the row title in a card table is the row's main tap target */ .lesson-table td.cell-main a { display: inline-flex; align-items: center; min-height: 44px }
   .quiz-row .solution { min-height: 44px; padding: 8px 14px; font-size: 13px }
   .card a[href^='/subject/'] { display: inline-flex; align-items: center; min-height: 44px }
-  /* the header is tight at 360: the two icon buttons must keep their 44px box */ .icon-btn { flex: 0 0 44px }
+  /* the header is tight at 360: the two icon buttons must keep their 44px box */
+  .icon-btn { flex: 0 0 44px; }
+  /* the brand is the only part that can give: it shrinks and truncates instead of
+     pushing the action buttons out past the page padding, where a thumb aiming for
+     one of them could land on the edge of the screen */
+  .header-inner { min-width: 0; }
+  .brand { min-width: 0; flex-shrink: 1; overflow: hidden; }
+  .brand-text { min-width: 0; overflow: hidden; }
+  .brand-text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the logout keeps the same 44x44 box as the menu and the theme, and the gap keeps
+     a thumb that lands between two buttons from hitting the wrong one */
+  .logout-btn { width: 44px; padding-inline: 0; }
+  .logout-label { display: none; }
+  /* 44px targets with a real gap between them: a thumb that lands between two
+     buttons must not be able to hit the wrong one */
+  .header-actions { gap: 14px; }
+  .user-chip { gap: 12px; }
+  .menu-btn { margin-inline-end: 8px; }
 }
 
 @media (max-width: 640px) {
@@ -1896,11 +2124,13 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 
 @media (max-width: 400px) {
   /* 360px phones: the header has to give somewhere, and it is not the tap targets */ .header-inner { gap: 6px; min-height: 64px }
-  .brand { min-width: 0; gap: 8px }
-  .brand-text { min-width: 0 }
-  .brand-text strong { font-size: 13px }
-  .user-chip { gap: 4px }
-  .user-chip .link-btn { padding-inline: 6px; font-size: 12.5px }
+  /* at 360 the name would have to be cut mid-word to fit next to four 44px buttons:
+     the logo alone carries the header, and the name is in the footer and the page
+     titles. Everything the thumb can reach keeps its full size. */
+  .brand { min-width: 0; gap: 0 }
+  .brand-text { display: none }
+  /* the logout is a 44px icon button now: it keeps the same gap as the rest */
+  .user-chip { gap: 12px }
   .nav { top: 66px }
 }
 
@@ -1923,8 +2153,8 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   margin-bottom: 22px;
   padding: 18px 20px;
   border-radius: var(--radius);
-  border: 1px solid color-mix(in srgb, var(--amber) 34%, var(--line));
-  background: color-mix(in srgb, var(--amber) 9%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line));
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
 }
 
 .trial-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }

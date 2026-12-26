@@ -11,6 +11,7 @@ function Icon({ name }) {
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
     close: <path d="M6 6l12 12M18 6L6 18" />,
     chevron: <path d="M6 9l6 6 6-6" />,
+    logout: <><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 8l-4 4 4 4" /><path d="M6 12h9" /></>,
   };
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -102,8 +103,21 @@ export default function Header() {
                   {user.name.trim().charAt(0)}
                 </span>
               </Link>
-              <button type="button" className="link-btn" onClick={() => { logout(); navigate('/'); }}>
-                خروج
+              <button
+                type="button"
+                className="icon-btn logout-btn"
+                aria-label="تسجيل الخروج"
+                title="تسجيل الخروج"
+                onClick={() => {
+                  // logging out by accident costs the student their place in a quiz:
+                  // ask first, and the tap target is a full 44px like every other button
+                  if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
+                  logout();
+                  navigate('/');
+                }}
+              >
+                <Icon name="logout" />
+                <span className="logout-label">خروج</span>
               </button>
             </div>
           ) : (

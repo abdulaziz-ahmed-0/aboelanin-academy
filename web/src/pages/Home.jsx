@@ -9,6 +9,13 @@ import { Progress } from '../components/bits';
 import { Skeleton, SkeletonCards } from '../components/Skeleton';
 import { usePageMeta } from '../lib/meta';
 
+const FEATURES = [
+  'فيديو يوتيوب، ومذكرة PDF، وكويز على نفس الدرس في شاشة واحدة.',
+  'صف «حل» جنب كل كويز وواجب: فيديو المستر وهو بيحل الامتحان.',
+  'نسبة مشاهدة لكل فيديو وعدّاد لكل قسم، فتعرف وقفت فين بالظبط.',
+  'لينك لولي الأمر يتابع منه تقدّم ابنه.',
+];
+
 export default function Home() {
   usePageMeta('الرئيسية', 'منصة العلوم للأستاذ محمد أبوالعنين: شرح، مذكرات، واختبارات تفاعلية لطلاب الإعدادي والثانوي.');
   const { user, ready, isAdmin } = useAuth();
@@ -100,15 +107,33 @@ export default function Home() {
             )}
           </div>
         </div>
+        <div className="hero-art">
+          <div className="disc" aria-hidden="true" />
+          <div className="ring" aria-hidden="true" />
+          <img
+            src="/teacher-hero-cut.png"
+            alt="المستر محمد أبوالعنين، مدرس العلوم للمرحلة الإعدادية والثانوية"
+            width="688"
+            height="860"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </section>
 
-        <div className="hero-panel">
-          <h3>اللي بيميز المنصة</h3>
-          <ul className="hero-list">
-            <li>فيديو يوتيوب، ومذكرة PDF، وكويز على نفس الدرس في شاشة واحدة.</li>
-            <li>صف «حل» جنب كل كويز وواجب: فيديو المستر وهو بيحل الامتحان.</li>
-            <li>نسبة مشاهدة لكل فيديو وعدّاد لكل قسم، فتعرف وقفت فين بالظبط.</li>
-            <li>امتحان تجريبي مجاني مفتوح لكل الطلبة لمدة محدودة.</li>
-          </ul>
+      <section className="features">
+        <h2>اللي بيميز المنصة</h2>
+        <div className="grid feat-grid">
+          {FEATURES.map((line) => (
+            <div className="f-card" key={line}>
+              <span className="f-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 12.5 9.5 18 20 6.5" />
+                </svg>
+              </span>
+              <p>{line}</p>
+            </div>
+          ))}
         </div>
       </section>
 
