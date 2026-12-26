@@ -15,12 +15,23 @@ const ParentLink = require('../models/ParentLink');
 const grades = require('./content');
 const build = require('./build');
 const { token } = require('../utils/random');
+const { printTarget, guardDemoSeed, refusalMessage } = require('./target');
 
 const DAY = 24 * 60 * 60 * 1000;
 
 async function run() {
+  const force = process.argv.slice(2).includes('--force');
   await connect();
   console.log('[seed] connected');
+  printTarget('[seed]');
+
+  // a live database must not be wiped by a demo command that someone typed by mistake
+  const guard = await guardDemoSeed({ force });
+  if (guard.blocked) {
+    console.error(refusalMessage(guard.counts));
+    await disconnect();
+    process.exit(1);
+  }
 
   await Promise.all([
     Grade.deleteMany({}),

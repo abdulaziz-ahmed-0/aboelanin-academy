@@ -259,6 +259,9 @@ async function run() {
 
   await connect();
   console.log('[import] متوصل بالداتابيز');
+  // which database is really being written: the URI can point at Atlas without anyone
+  // noticing, and this command replaces the teaching content
+  require('./target').printTarget('[import]');
 
   // remember which grade each student is in before the old grades go away
   const oldGrades = await Grade.find({}, 'slug').lean();
