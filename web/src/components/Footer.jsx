@@ -86,7 +86,7 @@ export default function Footer() {
           <ul>
             <li dir="rtl">6563 074 0122</li>
             <li>support@aboelanin.com</li>
-            <li>المنصورة، مصر</li>
+            <li>ميت غمر ، الدقهليه ، مصر</li>
           </ul>
         </div>
       </div>
