@@ -5,14 +5,15 @@ import { useAuth } from '../context/AuthContext';
 import Collapsible from '../components/Collapsible';
 import { readCollapse, writeCollapse } from '../lib/collapse';
 import { Progress } from '../components/bits';
-import { SkeletonCards } from '../components/Skeleton';
+import { Skeleton, SkeletonCards } from '../components/Skeleton';
 import { usePageMeta } from '../lib/meta';
 
 export default function Home() {
   usePageMeta('الرئيسية', 'منصة العلوم للأستاذ محمد أبوالعنين: شرح، مذكرات، واختبارات تفاعلية لطلاب الإعدادي والثانوي.');
-  const { user } = useAuth();
+  const { user, ready, isAdmin } = useAuth();
   const [catalog, setCatalog] = useState(null);
   const [dashboard, setDashboard] = useState(null);
+  const [dashboardDone, setDashboardDone] = useState(false);
   const [error, setError] = useState('');
   const [groupState, setGroupState] = useState({});
 
@@ -22,13 +23,26 @@ export default function Home() {
       .catch(() => setError('مش قادرين نجيب المحتوى، جرّب تحديث الصفحة.'));
   }, []);
 
+  // The student dashboard is only for students: a teacher account gets the public
+  // home and a small teacher card, never a grid of subjects it does not own.
   useEffect(() => {
-    if (!user) {
-      setDashboard(null);
-      return;
+    let cancelled = false;
+    setDashboard(null);
+    setDashboardDone(false);
+    if (!user || isAdmin) {
+      setDashboardDone(true);
+      return () => { cancelled = true; };
     }
-    api('/me/dashboard').then(setDashboard).catch(() => {});
-  }, [user]);
+    api('/me/dashboard')
+      .then((data) => {
+        if (!cancelled) setDashboard(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setDashboardDone(true);
+      });
+    return () => { cancelled = true; };
+  }, [user, isAdmin]);
 
   if (error) return <div className="container page"><div className="form-error">{error}</div></div>;
   if (!catalog) {
@@ -48,6 +62,10 @@ export default function Home() {
     setGroupState(next);
     writeCollapse(homeKey, next);
   };
+
+  // a signed-in visitor starts with a skeleton in that section, so the page never
+  // paints the public grade grid and then swaps it for the student dashboard
+  const dashboardPending = !isAdmin && Boolean(user) && !(ready && dashboardDone);
 
   const prep = catalog.filter((grade) => grade.stage === 'prep');
   const secondary = catalog.filter((grade) => grade.stage === 'secondary');
@@ -95,11 +113,48 @@ export default function Home() {
         </div>
       </section>
 
-      {dashboard ? (
+      {isAdmin ? (
+        <section className="teacher-strip">
+          <div>
+            <strong>
+              {'أهلًا يا مستر '}
+              <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{user ? user.name : ''}</bdi>
+            </strong>
+            <p className="small muted" style={{ margin: '4px 0 0' }}>
+              انت داخل بحساب المستر، والصفحة دي للطلبة. الدروس والكويزات والطلاب كلهم في لوحة التحكم.
+            </p>
+          </div>
+          <div className="teacher-strip-actions">
+            <Link className="btn" to="/admin">لوحة التحكم</Link>
+            <Link className="btn btn-ghost" to="/account">حسابي</Link>
+          </div>
+        </section>
+      ) : null}
+
+      {dashboardPending ? (
+        <section style={{ marginBottom: 26 }} aria-busy="true">
+          <div className="page-head">
+            <div>
+              <Skeleton width={200} height={24} />
+              <Skeleton width={340} height={14} style={{ marginTop: 10 }} />
+            </div>
+          </div>
+          <SkeletonCards count={3} />
+        </section>
+      ) : dashboard ? (
         <section style={{ marginBottom: 26 }}>
           <div className="page-head">
             <div>
-              <h2>أهلًا {myGrade ? `يا طالب ${myGrade.title}` : 'بيك'}</h2>
+              <h2>
+                {user && user.name ? (
+                  <>
+                    {'أهلًا يا '}
+                    <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{user.name}</bdi>
+                  </>
+                ) : (
+                  'أهلًا بيك'
+                )}
+              </h2>
               <p>
                 {dashboard.lastLesson
                   ? `آخر درس فتحته: ${dashboard.lastLesson.title} — شفت ${dashboard.lastLesson.watchedPercent}% منه.`

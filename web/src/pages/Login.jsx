@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../lib/meta';
 import AuthPanel from '../components/AuthPanel';
+import PasswordField from '../components/PasswordField';
 
 export default function Login() {
   usePageMeta('تسجيل الدخول');
@@ -69,9 +70,8 @@ export default function Login() {
                 <label htmlFor="password">كلمة السر</label>
                 <Link to="/forgot-password" className="field-link">نسيت كلمة السر؟</Link>
               </div>
-              <input
+              <PasswordField
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 value={form.password}
                 onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))}

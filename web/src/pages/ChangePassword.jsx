@@ -4,6 +4,7 @@ import { api, setToken } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../lib/meta';
 import AuthPanel from '../components/AuthPanel';
+import PasswordField from '../components/PasswordField';
 
 /** Where a student lands after signing in with a temporary password. */
 export default function ChangePassword() {
@@ -63,12 +64,11 @@ export default function ChangePassword() {
           <form onSubmit={submit} noValidate>
             <div className="field">
               <label htmlFor="currentPassword">كلمة السر المؤقتة</label>
-              <input
+              <PasswordField
                 id="currentPassword"
-                type="password"
                 autoComplete="current-password"
                 value={form.currentPassword}
-                aria-invalid={fieldErrors.currentPassword ? 'true' : undefined}
+                ariaInvalid={Boolean(fieldErrors.currentPassword)}
                 onChange={(event) => {
                   setForm((f) => ({ ...f, currentPassword: event.target.value }));
                   setFieldErrors((e) => ({ ...e, currentPassword: '' }));
@@ -79,12 +79,11 @@ export default function ChangePassword() {
             </div>
             <div className="field">
               <label htmlFor="password">كلمة السر الجديدة</label>
-              <input
+              <PasswordField
                 id="password"
-                type="password"
                 autoComplete="new-password"
                 value={form.password}
-                aria-invalid={fieldErrors.password ? 'true' : undefined}
+                ariaInvalid={Boolean(fieldErrors.password)}
                 onChange={(event) => {
                   setForm((f) => ({ ...f, password: event.target.value }));
                   setFieldErrors((e) => ({ ...e, password: '' }));
@@ -95,12 +94,11 @@ export default function ChangePassword() {
             </div>
             <div className="field">
               <label htmlFor="confirm">تأكيد كلمة السر</label>
-              <input
+              <PasswordField
                 id="confirm"
-                type="password"
                 autoComplete="new-password"
                 value={form.confirm}
-                aria-invalid={fieldErrors.confirm ? 'true' : undefined}
+                ariaInvalid={Boolean(fieldErrors.confirm)}
                 onChange={(event) => {
                   setForm((f) => ({ ...f, confirm: event.target.value }));
                   setFieldErrors((e) => ({ ...e, confirm: '' }));

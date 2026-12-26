@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { usePageMeta } from '../lib/meta';
 import AuthPanel from '../components/AuthPanel';
+import PasswordField from '../components/PasswordField';
 
 const REASON_TITLE = {
   expired: 'اللينك انتهت مدته',
@@ -112,12 +113,11 @@ export default function ResetPassword() {
               <form onSubmit={submit} noValidate>
                 <div className="field">
                   <label htmlFor="password">كلمة السر الجديدة</label>
-                  <input
+                  <PasswordField
                     id="password"
-                    type="password"
                     autoComplete="new-password"
                     value={form.password}
-                    aria-invalid={fieldErrors.password ? 'true' : undefined}
+                    ariaInvalid={Boolean(fieldErrors.password)}
                     onChange={(event) => {
                       setForm((f) => ({ ...f, password: event.target.value }));
                       setFieldErrors((e) => ({ ...e, password: '' }));
@@ -128,12 +128,11 @@ export default function ResetPassword() {
                 </div>
                 <div className="field">
                   <label htmlFor="confirm">تأكيد كلمة السر</label>
-                  <input
+                  <PasswordField
                     id="confirm"
-                    type="password"
                     autoComplete="new-password"
                     value={form.confirm}
-                    aria-invalid={fieldErrors.confirm ? 'true' : undefined}
+                    ariaInvalid={Boolean(fieldErrors.confirm)}
                     onChange={(event) => {
                       setForm((f) => ({ ...f, confirm: event.target.value }));
                       setFieldErrors((e) => ({ ...e, confirm: '' }));

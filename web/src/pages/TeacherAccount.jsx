@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { Badge } from '../components/bits';
 import { SkeletonForm } from '../components/Skeleton';
 import { usePageMeta } from '../lib/meta';
+import PasswordField from '../components/PasswordField';
 
 const KIND_LABEL = { quiz: 'كويز', homework: 'واجب', exam: 'امتحان' };
 
@@ -136,17 +137,17 @@ export default function TeacherAccount() {
           <form onSubmit={changePassword} noValidate>
             <div className="field">
               <label htmlFor="currentPassword">كلمة السر الحالية</label>
-              <input id="currentPassword" type="password" autoComplete="current-password" value={pw.currentPassword} onChange={(event) => setPw((current) => ({ ...current, currentPassword: event.target.value }))} />
+              <PasswordField id="currentPassword" autoComplete="current-password" value={pw.currentPassword} onChange={(event) => setPw((current) => ({ ...current, currentPassword: event.target.value }))} />
               {pwErrors.currentPassword ? <span className="field-error">{pwErrors.currentPassword}</span> : null}
             </div>
             <div className="field">
               <label htmlFor="newPassword">كلمة السر الجديدة</label>
-              <input id="newPassword" type="password" autoComplete="new-password" value={pw.newPassword} onChange={(event) => setPw((current) => ({ ...current, newPassword: event.target.value }))} />
+              <PasswordField id="newPassword" autoComplete="new-password" value={pw.newPassword} onChange={(event) => setPw((current) => ({ ...current, newPassword: event.target.value }))} />
               {pwErrors.newPassword ? <span className="field-error">{pwErrors.newPassword}</span> : null}
             </div>
             <div className="field">
               <label htmlFor="confirmPassword">تأكيد كلمة السر</label>
-              <input id="confirmPassword" type="password" autoComplete="new-password" value={pw.confirm} onChange={(event) => setPw((current) => ({ ...current, confirm: event.target.value }))} />
+              <PasswordField id="confirmPassword" autoComplete="new-password" value={pw.confirm} onChange={(event) => setPw((current) => ({ ...current, confirm: event.target.value }))} />
               {pwErrors.confirm ? <span className="field-error">{pwErrors.confirm}</span> : null}
             </div>
             <button className="btn" type="submit" disabled={pwBusy}>{pwBusy ? 'بيتحفظ…' : 'غيّر كلمة السر'}</button>

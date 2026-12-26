@@ -2,9 +2,32 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, getToken, setToken } from '../api/client';
 
 const AuthContext = createContext(null);
+const USER_KEY = 'abn.user';
+
+// The signed in user is cached, so the first paint already knows who is looking:
+// a teacher never gets the student dashboard drawn and then taken away.
+function readCachedUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.id ? parsed : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function cacheUser(value) {
+  try {
+    if (value) localStorage.setItem(USER_KEY, JSON.stringify(value));
+    else localStorage.removeItem(USER_KEY);
+  } catch (err) {
+    // storage full or blocked: the session still works, it just starts cold
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(readCachedUser);
   const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('abn.theme') || 'light');
 
@@ -12,6 +35,10 @@ export function AuthProvider({ children }) {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('abn.theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    cacheUser(user);
+  }, [user]);
 
   useEffect(() => {
     let cancelled = false;

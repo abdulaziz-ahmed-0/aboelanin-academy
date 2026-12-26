@@ -42,14 +42,19 @@ async function subjectProgress(user, subjectId) {
 }
 
 async function dashboard(user) {
+  // The subject list is the student's own grade. A teacher account has no grade,
+  // and handing it the whole catalogue would read as if every subject were theirs.
+  const isStudent = user.role === 'student';
   const [subjects, lastWatched] = await Promise.all([
-    Subject.find({ isPublished: true }).sort({ order: 1 }),
+    isStudent ? Subject.find({ isPublished: true }).sort({ order: 1 }) : Promise.resolve([]),
     LessonProgress.findOne({ user: user._id }).sort({ lastWatchedAt: -1 }).populate('lesson'),
   ]);
 
-  const gradeSubjects = user.grade
-    ? subjects.filter((subject) => String(subject.grade) === String(user.grade))
-    : subjects;
+  const gradeSubjects = !isStudent
+    ? []
+    : user.grade
+      ? subjects.filter((subject) => String(subject.grade) === String(user.grade))
+      : subjects;
 
   const perSubject = [];
   for (const subject of gradeSubjects) {

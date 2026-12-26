@@ -777,6 +777,38 @@ html[data-theme='dark'] .hero-panel {
   margin-bottom: 12px;
 }
 
+/* ------------------------------------------------- password fields */
+.password-wrap { position: relative; display: block; }
+
+.field .password-wrap input,
+.password-wrap input {
+  width: 100%;
+  /* room for the eye so the text never runs under it */
+  padding-inline-end: 46px;
+}
+
+.password-eye {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.password-eye:hover { background: var(--card-2); color: var(--ink); }
+.password-eye:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.password-eye svg { display: block; }
+
 .form-note {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
@@ -1836,6 +1868,28 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   color: var(--muted);
   margin-bottom: 6px;
 }
+.teacher-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.teacher-strip strong { font-size: 15px; }
+.teacher-strip-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 640px) {
+  .teacher-strip-actions { width: 100%; }
+  .teacher-strip-actions .btn { flex: 1 1 auto; }
+}
+
 .home-more { margin-top: 16px; }
 .home-more a { font-size: 14px; color: var(--primary); font-weight: 500; }
 

@@ -7,6 +7,7 @@ import { Badge, Progress, formatDate } from '../components/bits';
 import { SkeletonAccount } from '../components/Skeleton';
 import TeacherAccount from './TeacherAccount';
 import { usePageMeta } from '../lib/meta';
+import PasswordField from '../components/PasswordField';
 
 function Stat({ label, value, hint, ltr = false }) {
   return (
@@ -259,9 +260,8 @@ export default function Account() {
           <form onSubmit={changePassword}>
             <div className="field">
               <label htmlFor="currentPassword">كلمة السر الحالية</label>
-              <input
+              <PasswordField
                 id="currentPassword"
-                type="password"
                 autoComplete="current-password"
                 value={pw.currentPassword}
                 onChange={(event) => setPw((f) => ({ ...f, currentPassword: event.target.value }))}
@@ -271,9 +271,8 @@ export default function Account() {
             <div className="auth-row">
               <div className="field">
                 <label htmlFor="newPassword">كلمة السر الجديدة</label>
-                <input
+                <PasswordField
                   id="newPassword"
-                  type="password"
                   autoComplete="new-password"
                   value={pw.newPassword}
                   onChange={(event) => setPw((f) => ({ ...f, newPassword: event.target.value }))}
@@ -282,9 +281,8 @@ export default function Account() {
               </div>
               <div className="field">
                 <label htmlFor="confirmPassword">تأكيد كلمة السر</label>
-                <input
+                <PasswordField
                   id="confirmPassword"
-                  type="password"
                   autoComplete="new-password"
                   value={pw.confirm}
                   onChange={(event) => setPw((f) => ({ ...f, confirm: event.target.value }))}

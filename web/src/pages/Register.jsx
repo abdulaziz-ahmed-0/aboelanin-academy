@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../lib/meta';
 import AuthPanel from '../components/AuthPanel';
+import PasswordField from '../components/PasswordField';
 
 export default function Register() {
   usePageMeta('إنشاء حساب');
@@ -92,7 +93,7 @@ export default function Register() {
             </div>
             <div className="field">
               <label htmlFor="password">كلمة السر</label>
-              <input id="password" type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))} required minLength={8} />
+              <PasswordField id="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))} required minLength={8} />
               <span className="tiny muted">٨ حروف على الأقل.</span>
               {fieldErrors.password ? <span className="field-error">{fieldErrors.password}</span> : null}
             </div>
