@@ -380,11 +380,12 @@ main { flex: 1; }
 
 @media (max-width: 760px) {
   .about-hero { grid-template-columns: 1fr; gap: 14px; padding-block: 18px 6px; }
-  .hero-art.about-art { min-height: 350px; margin-top: 6px; }
-  .hero-art.about-art .disc { width: 300px; height: 300px; }
-  .hero-art.about-art .about-clip { width: 300px; height: 300px; }
-  .hero-art.about-art .about-clip img { height: 336px; }
-  .hero-art.about-art .ring { width: 336px; height: 336px; bottom: -6px; }
+  /* on the phone the name comes first and the disc under it */
+  .hero-art.about-art { order: 0; min-height: 392px; margin: 6px 0 0; }
+  .hero-art.about-art .disc { width: 340px; height: 340px; }
+  .hero-art.about-art .about-clip { width: 340px; height: 340px; }
+  .hero-art.about-art .about-clip img { height: 380px; }
+  .hero-art.about-art .ring { width: 378px; height: 378px; bottom: -6px; }
   .hero-art.about-art img { height: 336px; }
   .stage-grid { grid-template-columns: 1fr; }
   .contact-chips { flex-direction: column; align-items: flex-start; }
@@ -1360,7 +1361,11 @@ table.data tr:last-child td { border-bottom: 0; }
 /* -------------------------------------------------------- responsive */
 @media (max-width: 980px) {
   .hero { grid-template-columns: 1fr; }
-  .lesson-layout { grid-template-columns: 1fr; }
+  /* 1fr cannot shrink below its content's min-content width: a long file name in the
+     sidebar would push the whole lesson page wider than the phone. minmax(0, 1fr) plus
+     min-width: 0 on the two columns lets the name truncate instead. */
+  .lesson-layout { grid-template-columns: minmax(0, 1fr); }
+  .lesson-layout > * { min-width: 0; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
