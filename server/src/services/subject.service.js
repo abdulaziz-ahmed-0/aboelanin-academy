@@ -59,11 +59,17 @@ async function subjectDetail(slug, user) {
   const subject = await Subject.findOne({ slug, isPublished: true });
   if (!subject) throw ApiError.notFound('المادة دي مش موجودة');
 
+  // a student only opens subjects from their own grade
+  if (user && user.role === 'student' && user.grade && String(subject.grade) !== String(user.grade)) {
+    throw new ApiError(403, 'المادة دي مش لصفك — ارجع لمواد صفك', { code: 'grade-mismatch' });
+  }
+
   const [units, sections, lessons, quizzes] = await Promise.all([
     Unit.find({ subject: subject._id }).sort({ order: 1 }),
     Section.find({ subject: subject._id }).sort({ order: 1 }),
     Lesson.find({ subject: subject._id, isPublished: true }).sort({ order: 1 }),
-    Quiz.find({ subject: subject._id, isPublished: true }).sort({ order: 1 }),
+    // the free trial exam is its own card on the home page, never a subject's exam
+    Quiz.find({ subject: subject._id, isPublished: true, isFreeForAll: { $ne: true } }).sort({ order: 1 }),
   ]);
 
   const quizIds = quizzes.map((quiz) => quiz._id);

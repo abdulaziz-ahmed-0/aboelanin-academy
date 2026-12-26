@@ -12,6 +12,7 @@ export default function Home() {
   usePageMeta('الرئيسية', 'منصة العلوم للأستاذ محمد أبوالعنين: شرح، مذكرات، واختبارات تفاعلية لطلاب الإعدادي والثانوي.');
   const { user, ready, isAdmin } = useAuth();
   const [catalog, setCatalog] = useState(null);
+  const [trialExams, setTrialExams] = useState([]);
   const [dashboard, setDashboard] = useState(null);
   const [dashboardDone, setDashboardDone] = useState(false);
   const [error, setError] = useState('');
@@ -19,7 +20,10 @@ export default function Home() {
 
   useEffect(() => {
     api('/catalog')
-      .then((data) => setCatalog(data.grades))
+      .then((data) => {
+        setCatalog(data.grades);
+        setTrialExams(data.trialExams || []);
+      })
       .catch(() => setError('مش قادرين نجيب المحتوى، جرّب تحديث الصفحة.'));
   }, []);
 
@@ -112,6 +116,31 @@ export default function Home() {
           </ul>
         </div>
       </section>
+
+      {trialExams.length ? (
+        <section className="trial-strip">
+          <div className="trial-head">
+            <h2>امتحان تجريبي مجاني</h2>
+            <p className="small muted">مفتوح لأي حد من غير حساب — جرّب المنصة وشوف مستواك.</p>
+          </div>
+          <div className="trial-list">
+            {trialExams.map((exam) => (
+              <div className="trial-card" key={exam.id}>
+                <div>
+                  <strong>{exam.title}</strong>
+                  <span className="small muted trial-meta">
+                    <span dir="rtl">
+                      {exam.questionCount} سؤال
+                      {exam.durationMinutes ? ` · ${exam.durationMinutes} دقيقة` : ''}
+                    </span>
+                  </span>
+                </div>
+                <Link className="btn" to={`/quiz/${exam.id}`}>ابدأ الامتحان</Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {isAdmin ? (
         <section className="teacher-strip">

@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { Badge } from '../components/bits';
 import { SkeletonResult } from '../components/Skeleton';
 import QuestionImages from '../components/QuestionImages';
+import Confetti from '../components/Confetti';
 import { usePageMeta } from '../lib/meta';
 
 export default function Result() {
@@ -34,6 +35,7 @@ export default function Result() {
 
   return (
     <div className="container page">
+      {Number(attempt.percent) === 100 ? <Confetti /> : null}
       <div className="quiz-shell">
         {attempt.trial ? (
           <div className="form-ok" style={{ marginBottom: 12 }}>
@@ -48,6 +50,7 @@ export default function Result() {
         <div className="score-hero">
           <div className="small muted">{quiz.title}{attempt.needsReview ? ' · درجة مبدئية' : ''}</div>
           <div className="score-value">{attempt.percent}%</div>
+          {Number(attempt.percent) === 100 ? <div className="perfect-line">١٠٠٪ — كامل!</div> : null}
           <p className="muted">
             <span dir="rtl">{attempt.score} من {attempt.totalPoints} درجة</span>
             {' · '}

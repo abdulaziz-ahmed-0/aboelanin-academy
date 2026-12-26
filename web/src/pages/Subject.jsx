@@ -66,13 +66,18 @@ export default function Subject() {
         setOpenSections(sectionState);
         writeCollapse(storageKey, { units: unitState, sections: sectionState });
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError({ message: err.message, code: err.details && err.details.code, slug: err.details && err.details.slug }));
   }, [slug, storageKey]);
 
   if (error) {
+    const offGrade = error.code === 'grade-mismatch';
     return (
       <div className="container page">
-        <Empty title="المادة دي مش موجودة" body={error} action={<Link className="btn" to="/">رجوع للرئيسية</Link>} />
+        <Empty
+          title={offGrade ? 'المادة دي مش لصفك' : 'المادة دي مش موجودة'}
+          body={error.message}
+          action={<Link className="btn" to={offGrade && error.slug ? `/grade/${error.slug}` : '/'}>{offGrade ? 'روح لصفك' : 'رجوع للرئيسية'}</Link>}
+        />
       </div>
     );
   }

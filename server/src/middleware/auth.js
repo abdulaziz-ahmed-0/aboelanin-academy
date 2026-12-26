@@ -63,6 +63,15 @@ async function optionalAuth(req, res, next) {
   }
 }
 
+// optionalAuth leaves the temp-password lock out, so the guest-friendly routers
+// put it back for anyone who is signed in
+function blockTempPassword(req, res, next) {
+  if (req.user && req.user.mustChangePassword) {
+    return next(ApiError.forbidden('لازم تغيّر كلمة السر المؤقتة الأول قبل ما تستخدم المنصة'));
+  }
+  return next();
+}
+
 function requireRole(...roles) {
   return function guard(req, res, next) {
     if (!req.user) return next(ApiError.unauthorized());
@@ -81,4 +90,4 @@ function signToken(user) {
   return jwt.sign(payload, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
 }
 
-module.exports = { requireAuth, optionalAuth, requireRole, signToken };
+module.exports = { requireAuth, optionalAuth, requireRole, blockTempPassword, signToken };

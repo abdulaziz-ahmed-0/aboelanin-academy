@@ -31,6 +31,9 @@ export default function Account() {
   const [links, setLinks] = useState([]);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [grades, setGrades] = useState([]);
+  const [gradeValue, setGradeValue] = useState('');
+  const [gradeBusy, setGradeBusy] = useState(false);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [pwErrors, setPwErrors] = useState({});
   const [pwBusy, setPwBusy] = useState(false);
@@ -49,6 +52,39 @@ export default function Account() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  // the full grade list: the catalog is filtered for a student, this one is not
+  useEffect(() => {
+    if (tab !== 'profile' || grades.length) return;
+    api('/grades')
+      .then((data) => setGrades(data.grades || []))
+      .catch(() => setGrades([]));
+  }, [tab, grades.length]);
+
+  // the saved grade is an id, so pick the matching slug once the list is here
+  useEffect(() => {
+    if (!user || !grades.length) return;
+    const mine = grades.find((grade) => String(grade.id) === String(user.grade));
+    if (mine) setGradeValue(mine.slug);
+  }, [user, grades]);
+
+  async function changeGrade(event) {
+    event.preventDefault();
+    if (!gradeValue) return;
+    setGradeBusy(true);
+    try {
+      await api('/auth/me', { method: 'PATCH', body: { gradeSlug: gradeValue } });
+      const fresh = await api('/me/dashboard');
+      setDashboard(fresh);
+      toast.success('صفك اتغيّر — الصفحة هتتحدّث بمواد الصف الجديد');
+      // a full reload keeps the header, the footer and the cached user in step
+      window.location.assign('/account');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setGradeBusy(false);
+    }
+  }
 
   async function createLink() {
     try {
@@ -153,6 +189,7 @@ export default function Account() {
         <button type="button" className={tab === 'progress' ? 'active' : ''} onClick={() => setTab('progress')}>تقدمي</button>
         <button type="button" className={tab === 'attempts' ? 'active' : ''} onClick={() => setTab('attempts')}>درجاتي</button>
         <button type="button" className={tab === 'parent' ? 'active' : ''} onClick={() => setTab('parent')}>ولي الأمر</button>
+        <button type="button" className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>بياناتي</button>
         <button type="button" className={tab === 'security' ? 'active' : ''} onClick={() => setTab('security')}>الأمان</button>
       </div>
 
@@ -250,6 +287,29 @@ export default function Account() {
               </div>
             ))
           )}
+        </div>
+      ) : null}
+
+      {tab === 'profile' ? (
+        <div className="card profile-security">
+          <h2>بياناتي</h2>
+          <p className="small muted">
+            الصف هو اللي بيحدد المواد اللي بتشوفها. لو اخترت صف غلط وقت التسجيل، غيّره من هنا.
+          </p>
+          <form onSubmit={changeGrade}>
+            <div className="field">
+              <label htmlFor="grade">الصف الدراسي</label>
+              <select id="grade" value={gradeValue} onChange={(event) => setGradeValue(event.target.value)}>
+                <option value="">اختار صفك</option>
+                {grades.map((grade) => (
+                  <option key={grade.slug} value={grade.slug}>{grade.title}</option>
+                ))}
+              </select>
+            </div>
+            <button className="btn" type="submit" disabled={gradeBusy || !gradeValue}>
+              {gradeBusy ? 'بيتحفظ…' : 'غيّر الصف'}
+            </button>
+          </form>
         </div>
       ) : null}
 

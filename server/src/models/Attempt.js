@@ -14,7 +14,9 @@ const answerSchema = new mongoose.Schema(
 );
 
 const attemptSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  // a guest trial attempt has no user: it belongs to the browser's guest key
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
+  guestKey: { type: String, default: null, index: true },
   quiz: { type: mongoose.Schema.Types.ObjectId, ref: 'Quiz', required: true, index: true },
   subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', index: true },
   answers: { type: [answerSchema], default: [] },
@@ -38,5 +40,6 @@ const attemptSchema = new mongoose.Schema({
 });
 
 attemptSchema.index({ user: 1, quiz: 1, status: 1 });
+attemptSchema.index({ guestKey: 1, quiz: 1, status: 1 });
 
 module.exports = mongoose.model('Attempt', attemptSchema);

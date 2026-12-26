@@ -22,6 +22,7 @@ export default function Quiz() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [needAccount, setNeedAccount] = useState(false);
   const [attempt, setAttempt] = useState(null);
   const [paper, setPaper] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -82,7 +83,10 @@ export default function Quiz() {
           if (payload.openAttempt.savedAt) setSavedAt(payload.openAttempt.savedAt);
         }
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        setNeedAccount(err.status === 401);
+        setError(err.message);
+      });
   }, [id, navigate]);
 
   const submit = useCallback(async (auto = false) => {
@@ -96,14 +100,24 @@ export default function Quiz() {
         answers: Object.entries(answersRef.current).map(([questionId, value]) => ({ questionId, value: String(value) })),
       };
       const res = await api(`/attempts/${attempt._id}/submit`, { method: 'POST', body: payload });
-      toast.success(auto ? `الوقت خلص — نتيجتك \u200e${res.attempt.percent}%\u200e` : `خلصت الكويز — نتيجتك \u200e${res.attempt.percent}%\u200e`);
+      // the server owns the verdict: it marks autoSubmitted only when the deadline
+      // passed, so an early submit never reads "الوقت خلص"
+      const late = Boolean(res.autoSubmitted);
+      const percent = res.attempt.percent;
+      const kind = (data && data.quiz && data.quiz.kind) || 'quiz';
+      let message;
+      if (late) message = `الوقت خلص — نتيجتك \u200e${percent}%\u200e`;
+      else if (kind === 'homework') message = `خلصت الواجب — نتيجتك \u200e${percent}%\u200e`;
+      else if (kind === 'exam') message = `سلّمت الامتحان — نتيجتك \u200e${percent}%\u200e`;
+      else message = `خلصت الكويز — نتيجتك \u200e${percent}%\u200e`;
+      toast.success(message);
       navigate(`/result/${res.attempt._id}`);
     } catch (err) {
       setError(err.message);
       submittingRef.current = false;
       setBusy(false);
     }
-  }, [attempt, navigate]);
+  }, [attempt, navigate, data]);
 
   submitRef.current = submit;
 
@@ -218,6 +232,23 @@ export default function Quiz() {
   }
 
   if (error && !data) {
+    // a guest opening a paper that is not the free trial exam is asked to register
+    if (needAccount) {
+      return (
+        <div className="container page">
+          <div className="card gate-card">
+            <h1>سجّل حسابك تكمل</h1>
+            <p className="muted">
+              الكويزات والواجبات والامتحانات للطلبة المسجلين. الحساب مجاني، وبيفتح لك مواد صفك كلها.
+            </p>
+            <div className="gate-actions">
+              <Link className="btn" to="/register">اعمل حساب مجانًا</Link>
+              <Link className="btn btn-ghost" to="/login">عندك حساب؟ سجّل دخول</Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="container page">
         <div className="form-error">{error}</div>

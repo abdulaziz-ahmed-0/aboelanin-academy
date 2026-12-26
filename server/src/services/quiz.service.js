@@ -5,6 +5,7 @@ const Lesson = require('../models/Lesson');
 const ApiError = require('../utils/ApiError');
 const { completeLesson } = require('./lesson.service');
 const { isExam, solutionVisible } = require('../utils/quizVisibility');
+const Subject = require('../models/Subject');
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -75,16 +76,42 @@ function isPast(attempt) {
   return Boolean(attempt && attempt.expiresAt) && Date.now() > new Date(attempt.expiresAt).getTime();
 }
 
+// A guest has no account: their attempts hang off a key the browser keeps.
+function ownerFilter(user, guestKey) {
+  if (user) return { user: user._id };
+  if (guestKey) return { guestKey, user: null };
+  return null;
+}
+
+function ownsAttempt(attempt, user, guestKey) {
+  if (user) return String(attempt.user || '') === String(user._id);
+  return Boolean(guestKey) && !attempt.user && attempt.guestKey === guestKey;
+}
+
+const GUEST_BLOCKED = 'سجّل حسابك الأول — الكويزات والامتحانات دي للطلبة المسجلين';
+
+// A student only opens content from the grade they signed up for. The free trial
+// exam belongs to no grade, so it stays open to everyone.
+async function assertSameGrade(quiz, user) {
+  if (!user || user.role !== 'student' || quiz.isFreeForAll) return;
+  if (!user.grade || !quiz.subject) return;
+  const subject = await Subject.findById(quiz.subject);
+  if (!subject || !subject.grade) return;
+  if (String(subject.grade) !== String(user.grade)) {
+    throw new ApiError(403, 'المحتوى ده مش لصفك — ارجع لمواد صفك', { code: 'grade-mismatch' });
+  }
+}
+
 function savedAnswers(attempt) {
   return (attempt.answers || []).map((row) => ({ questionId: String(row.question), value: row.value }));
 }
 
 // A submitted attempt is closed; an expired running one is handed in with what
 // was saved, never deleted, so a closed tab cannot cost the student the paper.
-async function closeIfExpired(attempt, user) {
+async function closeIfExpired(attempt, user, guestKey) {
   if (!attempt || !isPast(attempt)) return null;
   try {
-    return await submitAttempt(attempt._id, user, savedAnswers(attempt), { auto: true });
+    return await submitAttempt(attempt._id, user, savedAnswers(attempt), { auto: true, guestKey });
   } catch (err) {
     return null;
   }
@@ -113,10 +140,14 @@ async function buildQuestionPayload(quiz) {
     .filter(Boolean);
 }
 
-async function getQuizForStudent(idOrSlug, user) {
+async function getQuizForStudent(idOrSlug, user, guestKey) {
   assertStudent(user);
   const quiz = await Quiz.findById(idOrSlug).catch(() => null);
   if (!quiz || !quiz.isPublished) throw ApiError.notFound('الكويز ده مش موجود');
+
+  // the shop window is open to guests; the papers are not, except the free trial exam
+  if (!user && !quiz.isFreeForAll) throw ApiError.unauthorized(GUEST_BLOCKED);
+  await assertSameGrade(quiz, user);
 
   const state = windowState(quiz);
   if (state === 'before') throw ApiError.forbidden('الكويز لسه مفتحش');
@@ -124,15 +155,16 @@ async function getQuizForStudent(idOrSlug, user) {
 
   const paper = await buildQuestionPayload(quiz);
 
-  let open = user ? await Attempt.findOne({ user: user._id, quiz: quiz._id, status: 'in_progress' }) : null;
+  const owner = ownerFilter(user, guestKey);
+  let open = owner ? await Attempt.findOne({ ...owner, quiz: quiz._id, status: 'in_progress' }) : null;
   let autoSubmitted = null;
   if (open && isPast(open)) {
-    const closed = await closeIfExpired(open, user);
+    const closed = await closeIfExpired(open, user, guestKey);
     if (closed) autoSubmitted = { id: String(open._id), percent: closed.attempt.percent };
     open = null;
   }
 
-  const attempts = user ? await Attempt.find({ user: user._id, quiz: quiz._id, status: 'submitted' }) : [];
+  const attempts = owner ? await Attempt.find({ ...owner, quiz: quiz._id, status: 'submitted' }) : [];
   const lesson = quiz.lesson ? await Lesson.findById(quiz.lesson) : null;
   // an exam keeps the teacher's solution to itself until the paper is handed in
   const canSeeSolution = solutionVisible(quiz, attempts.length);
@@ -181,10 +213,15 @@ async function getQuizForStudent(idOrSlug, user) {
   };
 }
 
-async function startAttempt(quizId, user) {
+async function startAttempt(quizId, user, guestKey) {
   assertStudent(user);
   const quiz = await Quiz.findById(quizId);
   if (!quiz || !quiz.isPublished) throw ApiError.notFound('الكويز ده مش موجود');
+
+  if (!user && !quiz.isFreeForAll) throw ApiError.unauthorized(GUEST_BLOCKED);
+  await assertSameGrade(quiz, user);
+  const owner = ownerFilter(user, guestKey);
+  if (!owner) throw ApiError.badRequest('مش قادرين نفتح المحاولة، حدّث الصفحة وجرّب تاني');
 
   const state = windowState(quiz);
   if (state !== 'open') throw ApiError.forbidden(state === 'before' ? 'الكويز لسه مفتحش' : 'ميعاد الكويز خلص');
@@ -195,22 +232,23 @@ async function startAttempt(quizId, user) {
     throw ApiError.badRequest('الامتحان لازم يكون ليه مدة محددة قبل ما يفتح للطلبة. كلّم المستر يظبط مدة الامتحان');
   }
 
-  const submitted = await Attempt.countDocuments({ user: user._id, quiz: quiz._id, status: 'submitted' });
+  const submitted = await Attempt.countDocuments({ ...owner, quiz: quiz._id, status: 'submitted' });
   if (quiz.attemptsAllowed > 0 && submitted >= quiz.attemptsAllowed) {
     throw ApiError.badRequest('استهلكت كل المحاولات المتاحة');
   }
 
   // an unfinished attempt is resumed instead of piling up, unless its time ran out
-  const open = await Attempt.findOne({ user: user._id, quiz: quiz._id, status: 'in_progress' });
+  const open = await Attempt.findOne({ ...owner, quiz: quiz._id, status: 'in_progress' });
   if (open) {
     if (!isPast(open)) return { attempt: open, questions: await buildQuestionPayload(quiz) };
-    await closeIfExpired(open, user);
+    await closeIfExpired(open, user, guestKey);
     throw ApiError.badRequest('وقت المحاولة دي خلص واتسلّمت لوحدها بإجاباتك المحفوظة. ابدأ محاولة جديدة');
   }
 
   const attempt = await Attempt.create({
-    user: user._id,
-    trial: user.role === 'admin',
+    user: user ? user._id : null,
+    guestKey: user ? null : guestKey,
+    trial: Boolean(user && user.role === 'admin'),
     quiz: quiz._id,
     subject: quiz.subject,
     totalPoints: (quiz.questions || []).reduce((sum, entry) => sum + (entry.points || 1), 0),
@@ -225,10 +263,10 @@ async function startAttempt(quizId, user) {
 // Autosave: an answer sheet is kept while the attempt runs, so a closed tab or a
 // dropped connection does not throw away the student's work. Nothing is graded
 // and nothing is submitted here; the deadline is still the server's.
-async function saveAnswers(attemptId, user, answersInput) {
+async function saveAnswers(attemptId, user, answersInput, guestKey) {
   const attempt = await Attempt.findById(attemptId);
   if (!attempt) throw ApiError.notFound('المحاولة دي مش موجودة');
-  if (String(attempt.user) !== String(user._id)) throw ApiError.forbidden();
+  if (!ownsAttempt(attempt, user, guestKey)) throw ApiError.forbidden();
   if (attempt.status !== 'in_progress') throw ApiError.badRequest('المحاولة دي اتسلّمت خلاص');
   if (isPast(attempt)) throw ApiError.badRequest('الوقت خلص — الإجابات مش بتتحفظ بعد انتهاء وقت الامتحان');
 
@@ -263,7 +301,7 @@ async function saveAnswers(attemptId, user, answersInput) {
 async function submitAttempt(attemptId, user, answersInput, options = {}) {
   const attempt = await Attempt.findById(attemptId);
   if (!attempt) throw ApiError.notFound('المحاولة دي مش موجودة');
-  if (String(attempt.user) !== String(user._id)) throw ApiError.forbidden();
+  if (!ownsAttempt(attempt, user, options.guestKey)) throw ApiError.forbidden();
   if (attempt.status === 'submitted') throw ApiError.badRequest('المحاولة دي اتسلّمت قبل كده');
 
   const late = Boolean(attempt.expiresAt) && Date.now() > new Date(attempt.expiresAt).getTime();
@@ -357,10 +395,10 @@ async function submitAttempt(attemptId, user, answersInput, options = {}) {
 // Leaving a quiz on purpose: the unfinished attempt is removed, so nothing is
 // left half-done and starting again begins clean. An exam is different: once it
 // starts it runs to the deadline, so leaving the page cannot erase it.
-async function abandonAttempt(attemptId, user) {
+async function abandonAttempt(attemptId, user, guestKey) {
   const attempt = await Attempt.findById(attemptId);
   if (!attempt) throw ApiError.notFound('المحاولة دي مش موجودة');
-  if (String(attempt.user) !== String(user._id)) throw ApiError.forbidden();
+  if (!ownsAttempt(attempt, user, guestKey)) throw ApiError.forbidden();
   if (attempt.status === 'submitted') throw ApiError.badRequest('المحاولة دي اتسلّمت خلاص');
 
   const quiz = await Quiz.findById(attempt.quiz);
@@ -378,10 +416,11 @@ async function myAttempts(user, query = {}) {
   return Attempt.find(filter).populate('quiz', 'title kind').sort({ submittedAt: -1 }).limit(100);
 }
 
-async function attemptDetail(attemptId, user) {
+async function attemptDetail(attemptId, user, guestKey) {
   const attempt = await Attempt.findById(attemptId).populate('quiz', 'title kind showAnswers solutionVideoId solutionVideoUrl');
   if (!attempt) throw ApiError.notFound('المحاولة دي مش موجودة');
-  if (String(attempt.user) !== String(user._id) && user.role !== 'admin') throw ApiError.forbidden();
+  const isOwner = ownsAttempt(attempt, user, guestKey);
+  if (!isOwner && (!user || user.role !== 'admin')) throw ApiError.forbidden();
 
   const quiz = attempt.quiz;
   // a running exam paper has no review: reading it would hand out the answers

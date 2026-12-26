@@ -34,7 +34,9 @@ describe('Catalog and lessons', () => {
 
   test('a lesson page carries the embed link, the breadcrumb and the quizzes', async () => {
     const { lesson, subject } = await makeTree();
-    const res = await api().get(`/api/lessons/${lesson._id}`);
+    // the lesson page is behind an account now, so the request carries a student
+    const { token } = await makeUser({ email: 'lesson@test.dev' });
+    const res = await api().get(`/api/lessons/${lesson._id}`).set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.lesson.embedUrl).toContain('kqRZv302PN4');
     expect(res.body.breadcrumb.subject.title).toBe(subject.title);

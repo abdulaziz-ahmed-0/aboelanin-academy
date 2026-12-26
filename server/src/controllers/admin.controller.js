@@ -441,7 +441,7 @@ const updateStudent = asyncHandler(async (req, res) => {
 });
 
 const quizResults = asyncHandler(async (req, res) => {
-  const attempts = await Attempt.find({ quiz: req.params.id, status: 'submitted', trial: { $ne: true } })
+  const attempts = await Attempt.find({ quiz: req.params.id, status: 'submitted', trial: { $ne: true }, user: { $ne: null } })
     .populate('user', 'name email')
     .sort({ percent: -1 })
     .limit(200);
@@ -468,7 +468,7 @@ const quizResults = asyncHandler(async (req, res) => {
 
 // Answers waiting for the teacher: fill answers the grader could not match.
 const pendingReviews = asyncHandler(async (req, res) => {
-  const attempts = await Attempt.find({ status: 'submitted', needsReview: true, trial: { $ne: true } })
+  const attempts = await Attempt.find({ status: 'submitted', needsReview: true, trial: { $ne: true }, user: { $ne: null } })
     .populate('user', 'name email')
     .populate('quiz', 'title kind')
     .sort({ submittedAt: 1 })

@@ -163,22 +163,10 @@ export default function App() {
             <Route path="/grade/:slug" element={<Grade />} />
             <Route path="/subject/:slug" element={<Subject />} />
             <Route path="/lesson/:id" element={<Lesson />} />
-            <Route
-              path="/quiz/:id"
-              element={
-                <RequireAuth>
-                  <Quiz />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/result/:attemptId"
-              element={
-                <RequireAuth>
-                  <Result />
-                </RequireAuth>
-              }
-            />
+            {/* open to guests: the free trial exam runs without an account, and the
+                quiz page itself asks for one when the paper is not free */}
+            <Route path="/quiz/:id" element={<Quiz />} />
+            <Route path="/result/:attemptId" element={<Result />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

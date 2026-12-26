@@ -3,12 +3,13 @@ const Subject = require('../models/Subject');
 const Lesson = require('../models/Lesson');
 const Quiz = require('../models/Quiz');
 
-async function catalog() {
+async function catalog(user) {
   const [grades, subjects, lessonCounts, quizCounts] = await Promise.all([
     Grade.find().sort({ order: 1 }),
     Subject.find({ isPublished: true }).sort({ order: 1 }),
     Lesson.aggregate([{ $match: { isPublished: true } }, { $group: { _id: '$subject', count: { $sum: 1 } } }]),
-    Quiz.aggregate([{ $match: { isPublished: true } }, { $group: { _id: '$subject', count: { $sum: 1 } } }]),
+    // the free trial exam belongs to no grade, so it never shows in a subject's count
+    Quiz.aggregate([{ $match: { isPublished: true, isFreeForAll: { $ne: true } } }, { $group: { _id: '$subject', count: { $sum: 1 } } }]),
   ]);
 
   const lessonsBySubject = new Map(lessonCounts.map((row) => [String(row._id), row.count]));
@@ -22,7 +23,12 @@ async function catalog() {
     return true;
   });
 
-  return uniqueGrades.map((grade) => ({
+  // a student sees the grade they signed up for, and only it
+  const visible = user && user.role === 'student' && user.grade
+    ? uniqueGrades.filter((grade) => String(grade._id) === String(user.grade))
+    : uniqueGrades;
+
+  return visible.map((grade) => ({
     id: grade._id,
     slug: grade.slug,
     title: grade.title,
@@ -48,4 +54,43 @@ async function gradeBySlug(slug) {
   return Grade.findOne({ slug });
 }
 
-module.exports = { catalog, gradeBySlug };
+async function gradeById(id) {
+  return Grade.findById(id).catch(() => null);
+}
+
+// every grade, for the "change my grade" picker in the student's account
+async function allGrades() {
+  const grades = await Grade.find().sort({ order: 1 });
+  const seen = new Set();
+  const rows = [];
+  for (const grade of grades) {
+    if (seen.has(grade.slug)) continue;
+    seen.add(grade.slug);
+    rows.push({
+      id: grade._id,
+      slug: grade.slug,
+      title: grade.title,
+      stage: grade.stage,
+      stageTitle: grade.stageTitle,
+    });
+  }
+  return rows;
+}
+
+// the open trial exams: any published quiz flagged isFreeForAll, for everyone
+async function trialExams() {
+  const quizzes = await Quiz.find({ isPublished: true, isFreeForAll: true }).sort({ order: 1 });
+  return quizzes.map((quiz) => ({
+    id: quiz._id,
+    title: quiz.title,
+    description: quiz.description,
+    kind: quiz.kind,
+    durationMinutes: quiz.durationMinutes,
+    attemptsAllowed: quiz.attemptsAllowed,
+    questionCount: (quiz.questions || []).length,
+    windowFrom: quiz.windowFrom,
+    windowTo: quiz.windowTo,
+  }));
+}
+
+module.exports = { catalog, gradeBySlug, gradeById, allGrades, trialExams };

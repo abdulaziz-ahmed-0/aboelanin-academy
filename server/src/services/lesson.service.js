@@ -12,6 +12,20 @@ async function lessonDetail(lessonId, user) {
   const lesson = await Lesson.findById(lessonId).catch(() => null);
   if (!lesson || !lesson.isPublished) throw ApiError.notFound('الدرس ده مش موجود');
 
+  // the lesson itself is behind an account: the catalog shows the titles, the
+  // lesson page asks the visitor to register first
+  if (!user) {
+    throw new ApiError(401, 'سجّل حسابك تكمل — الدروس والملخصات للطلبة المسجلين', { code: 'login-required' });
+  }
+
+  // a student only opens lessons from their own grade
+  if (user.role === 'student' && user.grade) {
+    const owner = await Subject.findById(lesson.subject);
+    if (owner && owner.grade && String(owner.grade) !== String(user.grade)) {
+      throw new ApiError(403, 'الدرس ده مش لصفك — ارجع لمواد صفك', { code: 'grade-mismatch' });
+    }
+  }
+
   const [subject, unit, section, quizzes] = await Promise.all([
     Subject.findById(lesson.subject),
     lesson.unit ? Unit.findById(lesson.unit) : null,

@@ -30,6 +30,7 @@ export default function Lesson() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [needAccount, setNeedAccount] = useState(false);
   const [saved, setSaved] = useState(null);
   const [watched, setWatched] = useState(0);
   const holderRef = useRef(null);
@@ -47,7 +48,10 @@ export default function Lesson() {
         setData(payload);
         setWatched(payload.progress.watchedPercent);
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        setNeedAccount(err.status === 401);
+        setError(err.message);
+      });
   }, [id]);
 
   // Track real watch time through the YouTube player and save it as we go.
@@ -149,6 +153,24 @@ export default function Lesson() {
     } catch (err) {
       toast.error(err.message);
     }
+  }
+
+  if (needAccount) {
+    // the shop window shows the lesson titles; opening one asks for an account
+    return (
+      <div className="container page">
+        <div className="card gate-card">
+          <h1>سجّل حسابك تكمل</h1>
+          <p className="muted">
+            الدروس والمذكرات والكويزات للطلبة المسجلين. الحساب مجاني، وبيفتح لك مواد صفك كلها.
+          </p>
+          <div className="gate-actions">
+            <Link className="btn" to="/register">اعمل حساب مجانًا</Link>
+            <Link className="btn btn-ghost" to="/login">عندك حساب؟ سجّل دخول</Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (error) {

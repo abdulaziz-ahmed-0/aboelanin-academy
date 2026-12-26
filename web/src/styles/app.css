@@ -1868,6 +1868,58 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   color: var(--muted);
   margin-bottom: 6px;
 }
+/* the free trial exam: its own card, outside every grade */
+.trial-strip {
+  margin-bottom: 22px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--amber) 34%, var(--line));
+  background: color-mix(in srgb, var(--amber) 9%, var(--card));
+}
+
+.trial-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.trial-head h2 { font-size: 18px; margin: 0; }
+.trial-head p { margin: 0; }
+.trial-list { display: grid; gap: 10px; }
+
+.trial-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.trial-card strong { display: block; font-size: 15px; }
+.trial-meta { display: block; margin-top: 4px; }
+
+/* the card a guest sees instead of a lesson: register first */
+.gate-card { max-width: 560px; margin: 40px auto; text-align: center; }
+.gate-card h1 { font-size: 24px; margin-bottom: 10px; }
+.gate-card p { margin-bottom: 18px; }
+.gate-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* the burst for a perfect score: one canvas, gone in a couple of seconds */
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.perfect-line {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--amber);
+}
+
 .teacher-strip {
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Crumb, Empty } from '../components/bits';
 import { Skeleton, SkeletonCards } from '../components/Skeleton';
@@ -8,6 +8,7 @@ import { usePageMeta } from '../lib/meta';
 
 export default function Grade() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [grade, setGrade] = useState(null);
   const [error, setError] = useState('');
@@ -21,8 +22,17 @@ export default function Grade() {
         setGrade(data.grade);
         setError('');
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        // a student who lands on another grade's page is sent to their own; the
+        // skeleton stays up until the new page arrives, so nothing half-renders
+        if (err.details && err.details.code === 'grade-mismatch' && err.details.slug) {
+          navigate(`/grade/${err.details.slug}`, { replace: true });
+          return;
+        }
+        setError(err.message);
+        setLoading(false);
+      })
+      .then(() => setLoading(false));
   }, [slug]);
 
   if (loading) {
@@ -44,6 +54,18 @@ export default function Grade() {
     return (
       <div className="container page">
         <Empty title="الصف ده مش موجود" body={error} action={<Link className="btn" to="/">رجوع للرئيسية</Link>} />
+      </div>
+    );
+  }
+  // a redirect to the student's own grade is on its way: keep the skeleton
+  if (!grade) {
+    return (
+      <div className="container page" aria-busy="true">
+        <Skeleton width="34%" height={12} />
+        <div style={{ height: 16 }} />
+        <Skeleton width="46%" height={26} />
+        <div style={{ height: 24 }} />
+        <div className="grid grid-3"><SkeletonCards count={3} /></div>
       </div>
     );
   }

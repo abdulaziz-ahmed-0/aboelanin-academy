@@ -60,8 +60,13 @@ export function DropZone({
   }
 
   function pick(event) {
-    event.preventDefault();
     if (disabled) return;
+    // The file input sits inside this clickable box, so the click it opens bubbles
+    // back here. Opening the picker again from that click, and cancelling the same
+    // event, is what kept the chooser from ever appearing.
+    if (event && event.target === inputRef.current) return;
+    // only a keyboard press needs the default stopped (space would scroll the page)
+    if (event && event.type === 'keydown') event.preventDefault();
     if (inputRef.current) inputRef.current.click();
   }
 
@@ -99,6 +104,7 @@ export function DropZone({
         accept={accept}
         multiple={multiple}
         hidden
+        onClick={(event) => event.stopPropagation()}
         onChange={(event) => {
           const files = Array.from(event.target.files || []);
           event.target.value = '';

@@ -16,6 +16,25 @@ function resolveBase() {
 
 const BASE = resolveBase();
 const TOKEN_KEY = 'abn.token';
+const GUEST_KEY = 'abn.guest';
+
+/**
+ * A guest taking the free trial exam has no account, so the browser keeps a key
+ * and sends it with every request. The server ties a guest attempt to it, which
+ * is what lets a reload resume the same paper. Signed-in requests ignore it.
+ */
+function guestKey() {
+  try {
+    let key = localStorage.getItem(GUEST_KEY);
+    if (!key) {
+      key = `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem(GUEST_KEY, key);
+    }
+    return key;
+  } catch (err) {
+    return '';
+  }
+}
 
 let token = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) || '' : '';
 
@@ -45,6 +64,7 @@ export async function api(path, { method = 'GET', body } = {}) {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        'X-Guest-Key': guestKey(),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -80,6 +100,7 @@ export function apiKeepalive(path, body) {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        'X-Guest-Key': guestKey(),
       },
       body: JSON.stringify(body),
       keepalive: true,
