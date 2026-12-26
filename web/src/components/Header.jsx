@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useCatalog } from '../lib/catalog';
 
 function Icon({ name }) {
   const paths = {
@@ -26,13 +26,10 @@ export default function Header() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [openStage, setOpenStage] = useState('');
-  const [grades, setGrades] = useState([]);
-
-  useEffect(() => {
-    api('/catalog')
-      .then((data) => setGrades(data.grades || []))
-      .catch(() => setGrades([]));
-  }, []);
+  // the shared catalog: one request for the whole page, refetched when the
+  // visitor or their grade changes
+  const { grades: catalogGrades } = useCatalog();
+  const grades = catalogGrades || [];
 
   const stages = ['prep', 'secondary']
     .map((key) => ({ key, label: STAGE_LABELS[key], items: grades.filter((grade) => grade.stage === key) }))
