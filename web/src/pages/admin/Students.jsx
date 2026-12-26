@@ -13,6 +13,8 @@ export default function AdminStudents() {
   // the temporary password is shown once, then only exists in the teacher's hands
   const [temp, setTemp] = useState(null);
   const [tempBusy, setTempBusy] = useState(null);
+  // deleting an account is permanent, so it asks twice: a confirm box, then the name
+  const [deleteBusy, setDeleteBusy] = useState(null);
 
   async function load(term = '') {
     setLoading(true);
@@ -82,6 +84,30 @@ export default function AdminStudents() {
       toast.error(err.message);
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function removeStudent(student) {
+    const sure = window.confirm(
+      `هتحذف حساب ${student.name} (${student.email}) نهائيًا؟\n\nده مش هيرجع: الحساب ومحاولات الكويزات وتقدمه في الدروس وروابط ولي الأمر بتاعته هتتمسح كلها.`
+    );
+    if (!sure) return;
+    const typed = window.prompt(`لو متأكد، اكتب اسم الطالب زي ما هو: ${student.name}`);
+    if (typed === null) return;
+    if (typed.trim() !== String(student.name).trim()) {
+      toast.error('الاسم مش مطابق — مفيش حاجة اتمسحت');
+      return;
+    }
+    setDeleteBusy(student.id);
+    try {
+      const res = await api(`/admin/students/${student.id}`, { method: 'DELETE' });
+      setStudents((current) => current.filter((row) => row.id !== student.id));
+      const counts = res.deleted || {};
+      toast.success(`اتحذف ${student.name} — ${counts.attempts || 0} محاولة و${counts.progress || 0} تقدم اتشالوا معاه`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDeleteBusy(null);
     }
   }
 
@@ -171,6 +197,15 @@ export default function AdminStudents() {
                           onClick={() => toggle(student)}
                         >
                           {student.isActive === false ? 'افتح الحساب' : 'اقفل الحساب'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm danger"
+                          disabled={deleteBusy === student.id}
+                          onClick={() => removeStudent(student)}
+                          title="حذف الحساب نهائيًا"
+                        >
+                          {deleteBusy === student.id ? '…' : 'حذف'}
                         </button>
                       </div>
                     </div>

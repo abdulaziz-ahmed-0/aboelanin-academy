@@ -15,6 +15,8 @@ const Attempt = require('../models/Attempt');
 const crypto = require('crypto');
 const User = require('../models/User');
 const LessonProgress = require('../models/LessonProgress');
+const ParentLink = require('../models/ParentLink');
+const PasswordReset = require('../models/PasswordReset');
 const uploads = require('../services/upload.service');
 const questionImport = require('../services/questionImport');
 
@@ -472,6 +474,38 @@ const updateStudent = asyncHandler(async (req, res) => {
   res.json({ student: student.toPublic() });
 });
 
+/**
+ * Deleting a student removes the account and everything that belonged to it, so no
+ * orphan records are left behind. An admin account is never deleted from here: the
+ * route is for students, and losing the only admin would lock the platform.
+ */
+const deleteStudent = asyncHandler(async (req, res) => {
+  const student = await User.findById(req.params.id).select('role name email');
+  if (!student) throw ApiError.notFound('الطالب ده مش موجود');
+  if (student.role !== 'student') {
+    throw ApiError.badRequest('ده حساب مستر مش طالب — الحسابات دي مش بتتمسح من هنا');
+  }
+
+  const [attempts, progress, links, resets] = await Promise.all([
+    Attempt.deleteMany({ user: student._id }),
+    LessonProgress.deleteMany({ user: student._id }),
+    ParentLink.deleteMany({ student: student._id }),
+    PasswordReset.deleteMany({ user: student._id }),
+  ]);
+  await User.deleteOne({ _id: student._id, role: 'student' });
+
+  res.json({
+    ok: true,
+    deleted: {
+      student: { id: student._id, name: student.name, email: student.email },
+      attempts: attempts.deletedCount || 0,
+      progress: progress.deletedCount || 0,
+      parentLinks: links.deletedCount || 0,
+      passwordResets: resets.deletedCount || 0,
+    },
+  });
+});
+
 const quizResults = asyncHandler(async (req, res) => {
   const attempts = await Attempt.find({ quiz: req.params.id, status: 'submitted', trial: { $ne: true }, user: { $ne: null } })
     .populate('user', 'name email')
@@ -713,6 +747,7 @@ module.exports = {
   stats,
   students,
   updateStudent,
+  deleteStudent,
   tempPassword,
   quizResults,
   pendingReviews,

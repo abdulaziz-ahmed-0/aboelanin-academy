@@ -11,6 +11,7 @@ router.use(requireAuth, requireRole('admin'));
 router.get('/stats', controller.stats);
 router.get('/students', controller.students);
 router.patch('/students/:id', controller.updateStudent);
+router.delete('/students/:id', controller.deleteStudent);
 router.post('/students/:id/temp-password', controller.tempPassword);
 router.get('/quizzes/:id/results', controller.quizResults);
 router.get('/attempts/pending', controller.pendingReviews);
