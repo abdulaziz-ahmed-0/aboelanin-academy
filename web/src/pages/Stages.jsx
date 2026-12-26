@@ -12,9 +12,16 @@ const STAGES = [
 
 /** Every stage and grade on one page, including grades that have no content yet. */
 export default function Stages() {
-  usePageMeta('كل الصفوف', 'كل مراحل وصفوف أبوالعنين أكاديمي: إعدادي وثانوي، بكل المواد والدروس المتاحة.');
   const { user } = useAuth();
   const { grades, failed } = useCatalog();
+  // a student sees their own grade only, so the page must not claim to list every
+  // stage and grade while showing one
+  const mine = user && user.grade && grades
+    ? grades.find((grade) => String(grade.id) === String(user.grade)) || null
+    : null;
+  usePageMeta(mine ? 'صفّك الدراسي' : 'كل الصفوف', mine
+    ? `صفّك الدراسي في أبوالعنين أكاديمي: ${mine.title}، بكل مواده ودروسه.`
+    : 'كل مراحل وصفوف أبوالعنين أكاديمي: إعدادي وثانوي، بكل المواد والدروس المتاحة.');
   const error = failed ? 'مش قادرين نجيب الصفوف دلوقتي، جرّب تحديث الصفحة.' : '';
 
   if (error) {
@@ -30,9 +37,11 @@ export default function Stages() {
       <Crumb items={[{ label: 'الرئيسية', to: '/' }, { label: 'كل الصفوف' }]} />
       <div className="page-head">
         <div>
-          <span className="eyebrow">المنهج كله</span>
-          <h1>كل المراحل والصفوف</h1>
-          <p>اختار صفك، وبعدها المادة اللي عايز تبدأ بيها. الصفوف اللي لسه بتتنزل بيظهر عليها إن المحتوى جاي.</p>
+          <span className="eyebrow">{mine ? 'منهجك' : 'المنهج كله'}</span>
+          <h1>{mine ? 'صفّك الدراسي' : 'كل المراحل والصفوف'}</h1>
+          <p>{mine
+            ? 'دي مواد صفك. اختار المادة اللي عايز تبدأ بيها.'
+            : 'اختار صفك، وبعدها المادة اللي عايز تبدأ بيها. الصفوف اللي لسه بتتنزل بيظهر عليها إن المحتوى جاي.'}</p>
         </div>
       </div>
 

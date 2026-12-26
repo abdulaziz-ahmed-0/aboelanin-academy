@@ -15,13 +15,14 @@ describe('The home dashboard', () => {
     expect(String(subject.grade)).toBe(String(grade._id));
   });
 
-  test('a student with no grade still gets every subject', async () => {
-    const { subject } = await makeTree();
+  test('a student with no grade gets no subjects, and is asked to pick a grade', async () => {
+    await makeTree();
     const student = await makeUser({ email: 'nograde@test.dev', grade: null });
 
     const res = await api().get('/api/me/dashboard').set('Authorization', `Bearer ${student.token}`);
     expect(res.status).toBe(200);
-    expect(res.body.subjects.map((row) => String(row.id))).toContain(String(subject._id));
+    expect(res.body.subjects).toEqual([]);
+    expect(res.body.needsGrade).toBe(true);
   });
 
   test('a student with a grade gets only that grade subjects', async () => {

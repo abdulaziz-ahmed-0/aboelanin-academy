@@ -66,4 +66,32 @@ async function handleUploadRequest({ body, request, adminId }) {
   });
 }
 
-module.exports = { MAX_BYTES, MAX_MB, ALLOWED_TYPES, FOLDERS, configured, safeFilename, handleUploadRequest };
+
+/**
+ * Vercel Blob answers in English, and those messages used to reach the teacher as
+ * they are. Every upload failure is turned into one Arabic sentence the teacher can
+ * act on; the original text stays in the server log for us.
+ */
+function arabicUploadError(error) {
+  const raw = String((error && (error.message || error.error)) || error || '');
+  const text = raw.toLowerCase();
+  if (/too large|maximumsize|max size|entity too large|payload too large|413/.test(text)) {
+    return `الملف أكبر من المسموح — الحد ${MAX_MB} ميجا`;
+  }
+  if (/content type|mime|not allowed|unsupported/.test(text)) {
+    return 'نوع الملف مش مسموح — المسموح PDF أو Word أو صورة';
+  }
+  if (/token|unauthorized|forbidden|401|403|missing.*header/.test(text)) {
+    return 'الرفع مش متاح دلوقتي — سجّل خروج وادخل تاني وجرّب';
+  }
+  if (/store|quota|limit reached|suspended|payment|billing/.test(text)) {
+    return 'مساحة الرفع على السيرفر خلصت — كلّم المستر';
+  }
+  if (/network|fetch|timeout|econn|abort|socket/.test(text)) {
+    return 'النت فصل والرفع مكملش — جرّب تاني';
+  }
+  if (/مسار الملف/.test(raw)) return 'مسار الملف مش متوقع — جرّب ترفع الملف تاني';
+  return 'الرفع مش ناجح دلوقتي — جرّب تاني، ولو المشكلة كملت كلّم المستر';
+}
+
+module.exports = { arabicUploadError, MAX_BYTES, MAX_MB, ALLOWED_TYPES, FOLDERS, configured, safeFilename, handleUploadRequest };

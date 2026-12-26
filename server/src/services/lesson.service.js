@@ -19,20 +19,35 @@ async function lessonDetail(lessonId, user) {
     throw new ApiError(401, 'سجّل حسابك تكمل — الدروس والملخصات للطلبة المسجلين', { code: 'login-required' });
   }
 
-  // a student only opens lessons from their own grade
-  if (user.role === 'student' && user.grade) {
+  // a student only opens lessons from their own grade; a missing or dangling grade is
+  // refused rather than treated as "no restriction"
+  if (user.role === 'student') {
+    if (!user.grade) throw new ApiError(403, 'اختار صفك الأول عشان تفتح الدروس', { code: 'grade-missing' });
     const owner = await Subject.findById(lesson.subject);
     if (owner && owner.grade && String(owner.grade) !== String(user.grade)) {
       throw new ApiError(403, 'الدرس ده مش لصفك — ارجع لمواد صفك', { code: 'grade-mismatch' });
     }
   }
 
-  const [subject, unit, section, quizzes] = await Promise.all([
+  let [subject, unit, section, quizzes] = await Promise.all([
     Subject.findById(lesson.subject),
     lesson.unit ? Unit.findById(lesson.unit) : null,
     lesson.section ? Section.findById(lesson.section) : null,
-    Quiz.find({ $or: [{ lesson: lesson._id }, { section: lesson.section }], isPublished: true }).sort({ order: 1 }),
+    // lesson-attached quizzes first; only when the lesson has none of its own do we
+    // fall back to the section's quizzes. Without this, a lesson with no section
+    // matched every section-less quiz in the subject (the unit exams).
+    Quiz.find({ lesson: lesson._id, isPublished: true }).sort({ order: 1 }),
   ]);
+
+  // older content attaches quizzes to the section instead of the lesson: use those
+  // only when this lesson has none of its own, and never another lesson's quizzes
+  if (!quizzes.length && lesson.section) {
+    quizzes = await Quiz.find({
+      section: lesson.section,
+      $or: [{ lesson: null }, { lesson: { $exists: false } }],
+      isPublished: true,
+    }).sort({ order: 1 });
+  }
 
   const siblings = await Lesson.find({ subject: lesson.subject, isPublished: true }).sort({ order: 1 });
   const index = siblings.findIndex((row) => String(row._id) === String(lesson._id));
@@ -108,6 +123,19 @@ async function lessonDetail(lessonId, user) {
   };
 }
 
+// A student only works on lessons from the grade they signed up for. The catalog and
+// the lesson page already hide the others; this stops a direct id from writing progress
+// into another grade (or marking its lesson complete).
+async function assertLessonGrade(lesson, user) {
+  if (!user || user.role !== 'student') return;
+  if (!user.grade) throw new ApiError(403, 'اختار صفك الأول عشان تفتح الدروس', { code: 'grade-missing' });
+  const subject = await Subject.findById(lesson.subject);
+  if (!subject || !subject.grade) return;
+  if (String(subject.grade) !== String(user.grade)) {
+    throw new ApiError(403, 'الدرس ده مش لصفك — ارجع لمواد صفك', { code: 'grade-mismatch' });
+  }
+}
+
 /**
  * A YouTube lesson is completed by watching 90% of it. A Facebook or Vimeo lesson has
  * no watch-time feed, and a lesson with no video at all has no player, so for both of
@@ -117,6 +145,7 @@ async function lessonDetail(lessonId, user) {
 async function saveProgress(lessonId, user, { watchedPercent, watchedSeconds, completed }) {
   const lesson = await Lesson.findById(lessonId).catch(() => null);
   if (!lesson) throw ApiError.notFound('الدرس ده مش موجود');
+  await assertLessonGrade(lesson, user);
 
   const percent = Math.max(0, Math.min(100, Math.round(Number(watchedPercent) || 0)));
   const seconds = Math.max(0, Math.round(Number(watchedSeconds) || 0));
@@ -160,6 +189,7 @@ async function completeLesson(lessonId, userId, subjectId, sectionId) {
 async function resetProgress(lessonId, user) {
   const lesson = await Lesson.findById(lessonId).catch(() => null);
   if (!lesson) throw ApiError.notFound('الدرس ده مش موجود');
+  await assertLessonGrade(lesson, user);
   await LessonProgress.deleteOne({ user: user._id, lesson: lesson._id });
   return { watchedPercent: 0, watchedSeconds: 0, completed: false };
 }

@@ -231,9 +231,12 @@ describe('A student sees their own grade only', () => {
     const other = await otherGradeTree();
     const student = await makeUser({ email: 'grade6@test.dev', grade: grade._id });
 
-    const list = await api().get('/api/grades').set('Authorization', `Bearer ${student.token}`);
+    const list = await api().get('/api/grades?scope=picker').set('Authorization', `Bearer ${student.token}`);
     expect(list.status).toBe(200);
     expect(list.body.grades.map((row) => row.slug)).toContain(other.grade.slug);
+    // the plain list stays on the student's own grade
+    const own = await api().get('/api/grades').set('Authorization', `Bearer ${student.token}`);
+    expect(own.body.grades.map((row) => row.slug)).toEqual([grade.slug]);
 
     const blocked = await api().get(`/api/subjects/${other.subject.slug}`).set('Authorization', `Bearer ${student.token}`);
     expect(blocked.status).toBe(403);
@@ -251,13 +254,13 @@ describe('A student sees their own grade only', () => {
     expect(oldGrade.status).toBe(403);
   });
 
-  test('a student with no grade sees everything, as before', async () => {
-    const { grade, subject } = await makeTree();
+  test('a student with no grade sees nothing and is asked to pick one', async () => {
+    const { subject } = await makeTree();
     const student = await makeUser({ email: 'grade7@test.dev', grade: null });
     const res = await api().get('/api/catalog').set('Authorization', `Bearer ${student.token}`);
-    expect(res.body.grades.map((row) => row.slug)).toContain(grade.slug);
+    expect(res.body.grades).toEqual([]);
     const page = await api().get(`/api/subjects/${subject.slug}`).set('Authorization', `Bearer ${student.token}`);
-    expect(page.status).toBe(200);
+    expect(page.status).toBe(403);
   });
 });
 

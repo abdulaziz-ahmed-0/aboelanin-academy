@@ -1,4 +1,4 @@
-const { api, makeUser, makeAdmin } = require('./helpers');
+const { makeGrade, api, makeUser, makeAdmin } = require('./helpers');
 const User = require('../src/models/User');
 const PasswordReset = require('../src/models/PasswordReset');
 const mailer = require('../src/services/mailer.service');
@@ -23,10 +23,12 @@ function captureMail() {
 
 describe('Registration requires a phone number', () => {
   test('refuses a registration without one', async () => {
+    await makeGrade('sec-2');
     const res = await api().post('/api/auth/register').send({
       name: 'مريم أحمد',
       email: 'maryam@example.com',
       password: 'Password123',
+      gradeSlug: 'sec-2',
     });
     expect(res.status).toBe(422);
     expect(res.body.error.details).toEqual([{ field: 'phone', message: 'اكتب رقم الموبايل' }]);
@@ -38,6 +40,7 @@ describe('Registration requires a phone number', () => {
       email: 'maryam@example.com',
       password: 'Password123',
       phone: 'كلم ماما',
+      gradeSlug: 'sec-2',
     });
     expect(res.status).toBe(422);
     expect(res.body.error.details[0].field).toBe('phone');
@@ -45,11 +48,13 @@ describe('Registration requires a phone number', () => {
   });
 
   test('accepts a normal Egyptian number and keeps it', async () => {
+    await makeGrade('sec-2');
     const res = await api().post('/api/auth/register').send({
       name: 'مريم أحمد',
       email: 'maryam@example.com',
       password: 'Password123',
       phone: '01012345678',
+      gradeSlug: 'sec-2',
     });
     expect(res.status).toBe(201);
     expect(res.body.user.phone).toBe('01012345678');

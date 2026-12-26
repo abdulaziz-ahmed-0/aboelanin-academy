@@ -14,7 +14,18 @@ const catalog = asyncHandler(async (req, res) => {
 
 // every grade, unfiltered: the student's account needs it to change their grade
 const grades = asyncHandler(async (req, res) => {
-  res.json({ grades: await gradeService.allGrades() });
+  const rows = await gradeService.allGrades();
+  // the "change my grade" picker in the account page needs every grade, and a grade is
+  // only a name and a slug (the catalog already shows them to guests), so it asks for them
+  if (String(req.query.scope || '') === 'picker') return res.json({ grades: rows });
+  // everywhere else a student only ever sees their own grade, same as the catalog - and
+  // none at all while their grade is missing
+  if (req.user && req.user.role === 'student') {
+    return res.json({
+      grades: req.user.grade ? rows.filter((grade) => String(grade.id) === String(req.user.grade)) : [],
+    });
+  }
+  res.json({ grades: rows });
 });
 
 const grade = asyncHandler(async (req, res) => {

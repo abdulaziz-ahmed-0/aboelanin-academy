@@ -54,14 +54,19 @@ async function dashboard(user) {
     ? []
     : user.grade
       ? subjects.filter((subject) => String(subject.grade) === String(user.grade))
-      : subjects;
+      : [];
 
   const perSubject = [];
   for (const subject of gradeSubjects) {
     perSubject.push({ subject, ...(await subjectProgress(user, subject._id)) });
   }
 
-  const attempts = await Attempt.find({ user: user._id, status: 'submitted' }).sort({ submittedAt: -1 }).limit(10).populate('quiz', 'title kind');
+  // a student who changed grade keeps their old attempts in the database, but the
+  // dashboard must only show what belongs to the grade they are in now
+  const gradeSubjectIds = gradeSubjects.map((subject) => subject._id);
+  const attemptFilter = { user: user._id, status: 'submitted' };
+  if (isStudent && user.grade) attemptFilter.subject = { $in: gradeSubjectIds };
+  const attempts = await Attempt.find(attemptFilter).sort({ submittedAt: -1 }).limit(10).populate('quiz', 'title kind');
   const grade = user.grade ? await Grade.findById(user.grade) : null;
 
   let nextLesson = null;
@@ -73,6 +78,7 @@ async function dashboard(user) {
   }
 
   return {
+    needsGrade: user.role === 'student' && !user.grade,
     grade: grade ? { id: grade._id, title: grade.title, stageTitle: grade.stageTitle } : null,
     subjects: perSubject.map((row) => ({
       id: row.subject._id,

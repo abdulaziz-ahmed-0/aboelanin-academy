@@ -121,7 +121,7 @@ export default function Quiz() {
 
   submitRef.current = submit;
 
-  // Autosave for an exam: the answer sheet goes to the server while the paper is
+  // Autosave on every quiz kind: the answer sheet goes to the server while the paper is
   // open, so a closed tab or a dropped connection does not lose the work. Nothing
   // is graded and nothing is submitted here.
   const autosave = useCallback(async () => {
@@ -160,7 +160,7 @@ export default function Quiz() {
   }, []);
 
   useEffect(() => {
-    if (!isExam || !attempt) return undefined;
+    if (!attempt) return undefined;
     const timer = setInterval(autosave, AUTOSAVE_EVERY_MS);
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') autosave();
@@ -173,7 +173,7 @@ export default function Quiz() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onHide);
     };
-  }, [isExam, attempt, autosave, flush]);
+  }, [attempt, autosave, flush]);
 
   // one tick a second; at zero the paper is handed in by itself
   useEffect(() => {
@@ -289,11 +289,11 @@ export default function Quiz() {
                 <strong style={{ fontSize: 20 }}>{quiz.durationMinutes ? `${quiz.durationMinutes} دقيقة` : 'مفتوح'}</strong>
               </div>
               <div className="card" style={{ boxShadow: 'none', padding: 14 }}>
-                <div className="small muted">محاولاتك</div>
-                <strong style={{ fontSize: 20 }}>
-                  {myAttempts}
-                  {quiz.attemptsAllowed ? ` / ${quiz.attemptsAllowed}` : ''}
-                </strong>
+                <div className="small muted">
+                  {quiz.attemptsAllowed ? 'محاولاتك من المسموح' : 'محاولاتك'}
+                </div>
+                <strong style={{ fontSize: 20 }} dir="ltr">{myAttempts}{quiz.attemptsAllowed ? ` / ${quiz.attemptsAllowed}` : ''}</strong>
+                {!quiz.attemptsAllowed ? <div className="small muted">من غير حد</div> : null}
               </div>
             </div>
 
@@ -317,18 +317,21 @@ export default function Quiz() {
               <button className="btn" type="button" onClick={start} disabled={busy}>
                 {busy ? 'لحظة…' : isExam ? 'ابدأ الامتحان' : myAttempts ? 'ابدأ محاولة جديدة' : 'ابدأ'}
               </button>
-              {!isExam && quiz.hasSolution && quiz.solutionVideoId ? (
+              {quiz.hasSolution && quiz.solutionVideoId ? (
                 <a
                   className="btn btn-ghost"
                   href={`https://www.youtube.com/watch?v=${quiz.solutionVideoId}`}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  شوف الحل الأول
+                  شوف الحل
                 </a>
               ) : null}
             </div>
-            {!isExam && quiz.solutionNote ? <p className="small muted" style={{ marginTop: 12 }}>{quiz.solutionNote}</p> : null}
+            {quiz.solutionNote ? <p className="small muted" style={{ marginTop: 12 }}>{quiz.solutionNote}</p> : null}
+            {!myAttempts ? (
+              <p className="small muted" style={{ marginTop: 12 }}>فيديو الحل وملاحظات المستر بيظهروا بعد ما تسلّم أول محاولة.</p>
+            ) : null}
           </div>
         </div>
       </div>
@@ -356,7 +359,7 @@ export default function Quiz() {
                 </span>
               </div>
             ) : null}
-            {isExam ? (
+            {attempt ? (
               <span className={`quiz-saved ${saving ? 'is-saving' : ''}`}>
                 <span className="dot" />
                 {saving

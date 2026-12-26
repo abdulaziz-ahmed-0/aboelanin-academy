@@ -60,21 +60,54 @@ export function safeName(name) {
  * Upload one file straight to Vercel Blob. The API only signs the upload, so a 25MB
  * memo never passes through the serverless function.
  */
+/**
+ * Vercel Blob answers in English. Nothing it says reaches the teacher as it is: every
+ * failure becomes one Arabic sentence with the next step in it.
+ */
+export function arabicUploadError(error, kind = 'resource') {
+  const raw = String((error && (error.message || error.error)) || error || '');
+  const text = raw.toLowerCase();
+  const maxMb = ruleFor(kind).maxMb;
+  if (/too large|maximumsize|max size|entity too large|payload too large|413/.test(text)) {
+    return `الملف أكبر من المسموح — الحد ${maxMb} ميجا`;
+  }
+  if (/content type|mime|not allowed|unsupported/.test(text)) {
+    return `نوع الملف مش مسموح — المسموح ${ruleFor(kind).label}`;
+  }
+  if (/token|unauthorized|forbidden|401|403|missing.*header/.test(text)) {
+    return 'الرفع مش متاح دلوقتي — سجّل خروج وادخل تاني وجرّب';
+  }
+  if (/store|quota|limit reached|suspended|payment|billing/.test(text)) {
+    return 'مساحة الرفع على السيرفر خلصت — كلّم المستر';
+  }
+  if (/network|fetch|timeout|econn|abort|socket|failed to fetch/.test(text)) {
+    return 'النت فصل والرفع مكملش — جرّب تاني';
+  }
+  return 'الرفع مش ناجح دلوقتي — جرّب تاني، ولو المشكلة كملت كلّم المستر';
+}
+
 export async function uploadFile({ file, folder = 'memos', kind = 'memo', onProgress }) {
   const problem = checkFile(file, kind);
   if (problem) throw new Error(problem);
 
   const pathname = `${folder}/${Date.now()}-${safeName(file.name)}`;
-  const result = await upload(pathname, file, {
-    access: 'public',
-    handleUploadUrl: apiUrl('/admin/uploads'),
-    clientPayload: JSON.stringify({ folder }),
-    headers: { authorization: `Bearer ${getToken()}` },
-    multipart: file.size > 4 * 1024 * 1024,
-    onUploadProgress: ({ percentage }) => {
-      if (onProgress) onProgress(Math.max(0, Math.min(100, Math.round(percentage))));
-    },
-  });
+  let result;
+  try {
+    result = await upload(pathname, file, {
+      access: 'public',
+      handleUploadUrl: apiUrl('/admin/uploads'),
+      clientPayload: JSON.stringify({ folder }),
+      headers: { authorization: `Bearer ${getToken()}` },
+      multipart: file.size > 4 * 1024 * 1024,
+      onUploadProgress: ({ percentage }) => {
+        if (onProgress) onProgress(Math.max(0, Math.min(100, Math.round(percentage))));
+      },
+    });
+  } catch (error) {
+    // keep the original for whoever debugs it, show only the Arabic sentence
+    if (typeof console !== 'undefined') console.warn('[upload]', error);
+    throw new Error(arabicUploadError(error, kind));
+  }
 
   return { url: result.url, filename: file.name, size: file.size, contentType: file.type || '' };
 }

@@ -402,7 +402,7 @@ export default function Lesson() {
                       {quiz.myAttempts ? ` · أفضل ${quiz.bestScore}%` : ''}
                     </span>
                   </div>
-                  {quiz.hasSolution && quiz.solutionVideoId && quiz.kind !== 'exam' ? (
+                  {quiz.hasSolution && quiz.solutionVideoId ? (
                     <a
                       className="solution"
                       href={`https://www.youtube.com/watch?v=${quiz.solutionVideoId}`}

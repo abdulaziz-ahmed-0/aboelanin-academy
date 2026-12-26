@@ -60,8 +60,11 @@ async function subjectDetail(slug, user) {
   const subject = await Subject.findOne({ slug, isPublished: true });
   if (!subject) throw ApiError.notFound('المادة دي مش موجودة');
 
-  // a student only opens subjects from their own grade
-  if (user && user.role === 'student' && user.grade && String(subject.grade) !== String(user.grade)) {
+  // a student only opens subjects from their own grade; a missing grade is refused
+  if (user && user.role === 'student' && !user.grade) {
+    throw new ApiError(403, 'اختار صفك الأول عشان تفتح المواد', { code: 'grade-missing' });
+  }
+  if (user && user.role === 'student' && String(subject.grade) !== String(user.grade)) {
     throw new ApiError(403, 'المادة دي مش لصفك — ارجع لمواد صفك', { code: 'grade-mismatch' });
   }
 

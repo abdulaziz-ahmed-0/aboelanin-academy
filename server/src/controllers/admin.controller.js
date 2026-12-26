@@ -56,6 +56,16 @@ function prepare(resource, body) {
           filename: String(entry.filename || '').slice(0, 200),
           size: Math.max(0, Number(entry.size) || 0),
         }));
+      // these links are rendered as href for students: a javascript: link would run in
+      // the page, so only real web addresses are kept
+      if (payload.resources.some((entry) => !/^https?:\/\//i.test(entry.url))) {
+        throw ApiError.badRequest('روابط المواد لازم تبدأ بـ http أو https');
+      }
+    }
+    if (payload.pdfUrl !== undefined) {
+      const memoLink = String(payload.pdfUrl || '').trim();
+      if (memoLink && !/^https?:\/\//i.test(memoLink)) throw ApiError.badRequest('رابط المذكرة لازم يبدأ بـ http أو https');
+      payload.pdfUrl = memoLink;
     }
     if (payload.pdf !== undefined) {
       const memo = payload.pdf;
@@ -572,12 +582,18 @@ const uploadToken = asyncHandler(async (req, res) => {
   if (!uploads.configured()) {
     throw ApiError.badRequest('الرفع مش مفعّل على السيرفر ده — استخدم خانة اللينك');
   }
-  const result = await uploads.handleUploadRequest({
-    body: req.body || {},
-    request: req,
-    adminId: String(req.user._id),
-  });
-  res.json(result);
+  try {
+    const result = await uploads.handleUploadRequest({
+      body: req.body || {},
+      request: req,
+      adminId: String(req.user._id),
+    });
+    res.json(result);
+  } catch (error) {
+    // the SDK speaks English: the teacher gets one Arabic sentence, we keep the rest
+    console.error('[upload]', error && (error.stack || error.message || error));
+    throw ApiError.badRequest(uploads.arabicUploadError(error));
+  }
 });
 
 const questionTemplate = asyncHandler(async (req, res) => {

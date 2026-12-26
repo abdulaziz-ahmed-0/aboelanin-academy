@@ -10,19 +10,25 @@ export default function ParentReport() {
   const { token } = useParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     api(`/parent/${token}`)
       .then(setData)
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        setExpired(Boolean(err.details && err.details.code === 'link-expired') || err.status === 410);
+        setError(err.message);
+      });
   }, [token]);
 
   if (error) {
     return (
       <div className="container page">
         <Empty
-          title="اللينك ده مش شغال"
-          body="ممكن يكون اتلغى أو اتغيّر. اطلب من ابنك يبعتلك لينك جديد."
+          title={expired ? 'اللينك ده انتهى' : 'اللينك ده مش شغال'}
+          body={expired
+            ? 'اللينك ده انتهى — اطلب من ابنك يعمل لينك جديد من صفحة «حسابي» ويبعتهولك.'
+            : 'ممكن يكون اتلغى أو اتغيّر. اطلب من ابنك يبعتلك لينك جديد.'}
           action={<Link className="btn" to="/">الرئيسية</Link>}
         />
       </div>
@@ -43,6 +49,7 @@ export default function ParentReport() {
           <div className="score-value" style={{ fontSize: 30 }}>
             {data.summary.averageScore !== null ? `${data.summary.averageScore}%` : '—'}
           </div>
+          {data.summary.averageScore === null ? <div className="small muted">لسه مفيش درجات</div> : null}
         </div>
       </div>
 

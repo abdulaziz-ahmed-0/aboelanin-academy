@@ -13,8 +13,11 @@ const { signToken } = require('../src/middleware/auth');
 const app = createApp();
 const api = () => request(app);
 
-async function makeUser({ name = 'طالب تجريبي', email = 'student@test.dev', password = 'Password123', role = 'student', grade = null } = {}) {
-  const user = new User({ name, email, role, grade });
+async function makeUser({ name = 'طالب تجريبي', email = 'student@test.dev', password = 'Password123', role = 'student', grade } = {}) {
+  // a test that does not care about the grade gets the first one in the database, which is
+  // the tree it just built. Pass grade: null on purpose to test a student with no grade.
+  const resolved = grade === undefined ? (role === 'student' ? await Grade.findOne().sort({ _id: 1 }) : null) : grade;
+  const user = new User({ name, email, role, grade: resolved ? resolved._id || resolved : null });
   await user.setPassword(password);
   await user.save();
   return { user, token: signToken(user), password };

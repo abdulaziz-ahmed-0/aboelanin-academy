@@ -3,9 +3,47 @@ const brand = require('../config/brand');
 
 const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
 
-/** True when the API key and a sender address are both set. */
+/**
+ * Two ways to send, chosen from the environment at call time:
+ *   1. SMTP (Gmail app password) — SMTP_HOST + SMTP_USER + SMTP_PASS
+ *   2. Brevo's API — BREVO_API_KEY
+ * SMTP wins when both are set, so the site keeps working while a provider is down
+ * or an account is closed for sending.
+ */
+function smtpConfig() {
+  const host = String(process.env.SMTP_HOST || '').trim();
+  const user = String(process.env.SMTP_USER || '').trim();
+  const pass = String(process.env.SMTP_PASS || '').trim();
+  if (!host || !user || !pass) return null;
+  const port = Number(process.env.SMTP_PORT || 465);
+  const secure = String(process.env.SMTP_SECURE || '').trim()
+    ? String(process.env.SMTP_SECURE).toLowerCase() === 'true'
+    : port === 465;
+  return {
+    host,
+    port: Number.isFinite(port) ? port : 465,
+    secure,
+    user,
+    pass,
+    fromEmail: String(process.env.SMTP_FROM || user).trim(),
+  };
+}
+
+function brevoConfig() {
+  if (!env.brevo.apiKey || !env.brevo.senderEmail) return null;
+  return { apiKey: env.brevo.apiKey, senderEmail: env.brevo.senderEmail, senderName: env.brevo.senderName };
+}
+
+/** 'smtp' | 'brevo' | null — what a send would use right now. */
+function provider() {
+  if (smtpConfig()) return 'smtp';
+  if (brevoConfig()) return 'brevo';
+  return null;
+}
+
+/** True when some provider is ready to send. */
 function isConfigured() {
-  return Boolean(env.brevo.apiKey && env.brevo.senderEmail);
+  return provider() !== null;
 }
 
 function escapeHtml(value) {
@@ -106,23 +144,71 @@ function resetEmail({ name, link, minutes }) {
 }
 
 /**
- * Sends one email through Brevo's transactional API.
- * Returns { ok: true } or { ok: false, reason } - never throws, so a mail outage
- * can't turn a password reset into a 500.
+ * Sends one email through the configured provider.
+ * Returns { ok: true, provider } or { ok: false, reason, provider } - never throws,
+ * so a mail outage can't turn a password reset into a 500.
  */
 async function send({ to, subject, html, text }) {
-  if (!isConfigured()) return { ok: false, reason: 'not-configured' };
+  const which = provider();
+  if (!which) return { ok: false, reason: 'not-configured' };
+  if (which === 'smtp') return sendViaSmtp({ to, subject, html, text });
+  return sendViaBrevo({ to, subject, html, text });
+}
 
+// tests swap this for a fake transport: no SMTP connection, no real email
+let transportFactory = null;
+function setTransportFactory(factory) {
+  transportFactory = factory;
+}
+function resetTransportFactory() {
+  transportFactory = null;
+}
+
+async function sendViaSmtp({ to, subject, html, text }) {
+  const config = smtpConfig();
+  if (!config) return { ok: false, reason: 'not-configured' };
+  try {
+    const nodemailer = require('nodemailer');
+    const transport = transportFactory
+      ? transportFactory(config)
+      : nodemailer.createTransport({
+        host: config.host,
+        port: config.port,
+        secure: config.secure,
+        auth: { user: config.user, pass: config.pass },
+        connectionTimeout: 12000,
+        greetingTimeout: 12000,
+        socketTimeout: 20000,
+      });
+    await transport.sendMail({
+      from: `"${brand.name}" <${config.fromEmail}>`,
+      replyTo: config.fromEmail,
+      to,
+      subject,
+      text,
+      html,
+    });
+    return { ok: true, provider: 'smtp' };
+  } catch (err) {
+    // never log the password or the message body
+    console.error(`[mail] smtp send to ${to} failed: ${err && (err.code || err.name)}: ${String(err && err.message).slice(0, 200)}`);
+    return { ok: false, reason: 'smtp-failed', provider: 'smtp' };
+  }
+}
+
+async function sendViaBrevo({ to, subject, html, text }) {
+  const config = brevoConfig();
+  if (!config) return { ok: false, reason: 'not-configured' };
   try {
     const response = await fetch(BREVO_ENDPOINT, {
       method: 'POST',
       headers: {
-        'api-key': env.brevo.apiKey,
+        'api-key': config.apiKey,
         'content-type': 'application/json',
         accept: 'application/json',
       },
       body: JSON.stringify({
-        sender: { email: env.brevo.senderEmail, name: env.brevo.senderName },
+        sender: { email: config.senderEmail, name: config.senderName },
         to: [{ email: to }],
         subject,
         htmlContent: html,
@@ -134,14 +220,14 @@ async function send({ to, subject, html, text }) {
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
       // never log the message body or the key
-      console.error(`[mail] brevo rejected the send (${response.status}): ${detail.slice(0, 300)}`);
-      return { ok: false, reason: `http-${response.status}` };
+      console.error(`[mail] brevo rejected the send to ${to} (${response.status}): ${detail.slice(0, 300)}`);
+      return { ok: false, reason: `http-${response.status}`, provider: 'brevo' };
     }
-    return { ok: true };
+    return { ok: true, provider: 'brevo' };
   } catch (err) {
-    console.error(`[mail] brevo request failed: ${err.name}: ${err.message}`);
-    return { ok: false, reason: 'network' };
+    console.error(`[mail] brevo request to ${to} failed: ${err.name}: ${err.message}`);
+    return { ok: false, reason: 'network', provider: 'brevo' };
   }
 }
 
-module.exports = { isConfigured, send, resetEmail, escapeHtml };
+module.exports = { isConfigured, provider, send, resetEmail, escapeHtml, setTransportFactory, resetTransportFactory, smtpConfig };

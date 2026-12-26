@@ -67,8 +67,12 @@ function validateFile(grades) {
     if (!STAGES.includes(text(grade.stage))) problems.push(`${at}.stage: لازم يكون prep أو secondary`);
     if (!text(grade.stageTitle)) problems.push(`${at}.stageTitle: اسم المرحلة العام مطلوب (زي "المرحلة الثانوية")`);
 
+    // a grade with no subjects is a real state: the platform shows it as "قريب" and the
+    // teacher fills it later, so an empty list is allowed and only a wrong shape is refused
+    if (grade.subjects !== undefined && !Array.isArray(grade.subjects)) {
+      problems.push(`${at}.subjects: لازم تكون مصفوفة (وسيبها فاضية [] لو الصف من غير مواد لسه)`);
+    }
     const subjects = Array.isArray(grade.subjects) ? grade.subjects : [];
-    if (subjects.length === 0) problems.push(`${at}.subjects: مادة واحدة على الأقل`);
 
     subjects.forEach((subject, subjectIndex) => {
       const subjectAt = `${at}.subjects[${subjectIndex}]`;

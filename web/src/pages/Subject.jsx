@@ -21,7 +21,7 @@ function QuizRow({ quiz, color }) {
           {quiz.averageScore !== null && quiz.averageScore !== undefined ? ` · المتوسط ${quiz.averageScore}%` : ''}
         </span>
       </div>
-      {quiz.hasSolution && quiz.solutionVideoId && quiz.kind !== 'exam' ? (
+      {quiz.hasSolution && quiz.solutionVideoId ? (
         <a
           className="solution"
           href={`https://www.youtube.com/watch?v=${quiz.solutionVideoId}`}
@@ -90,6 +90,7 @@ export default function Subject() {
   }
 
   const { subject, stats, units } = data;
+  const standaloneQuizzes = data.standaloneQuizzes || [];
   const color = subject.color;
 
   return (
@@ -226,6 +227,22 @@ export default function Subject() {
         </div>
         );
       })}
+
+      {standaloneQuizzes.length ? (
+        <section className="standalone-exams" aria-labelledby="exams-head">
+          <div className="stage-head">
+            <h2 id="exams-head">امتحانات</h2>
+            <span className="small muted">
+              {standaloneQuizzes.length === 1 ? 'امتحان على المادة' : `${standaloneQuizzes.length} امتحانات على المادة`}
+            </span>
+          </div>
+          <div className="quiz-list">
+            {standaloneQuizzes.map((quiz) => (
+              <QuizRow key={quiz.id} quiz={quiz} color={color} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

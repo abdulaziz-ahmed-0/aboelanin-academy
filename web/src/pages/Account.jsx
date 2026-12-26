@@ -56,7 +56,7 @@ export default function Account() {
   // the full grade list: the catalog is filtered for a student, this one is not
   useEffect(() => {
     if (tab !== 'profile' || grades.length) return;
-    api('/grades')
+    api('/grades?scope=picker')
       .then((data) => setGrades(data.grades || []))
       .catch(() => setGrades([]));
   }, [tab, grades.length]);
@@ -272,22 +272,34 @@ export default function Account() {
             <button className="btn" type="button" onClick={createLink}>اعمل لينك</button>
           ) : (
             links.map((link) => (
-              <div className="token-box" key={link.id}>
-                <input readOnly dir="ltr" value={`${window.location.origin}/parent/${link.token}`} onFocus={(event) => event.target.select()} />
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/parent/${link.token}`);
-                    toast.success('اتنسخ');
-                  }}
-                >
-                  انسخ
-                </button>
-                <button className="btn btn-ghost" type="button" onClick={() => revoke(link.id)}>إلغاء</button>
+              <div key={link.id}>
+                <div className="token-box">
+                  <input readOnly dir="ltr" value={`${window.location.origin}/parent/${link.token}`} onFocus={(event) => event.target.select()} />
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/parent/${link.token}`);
+                      toast.success('اتنسخ');
+                    }}
+                  >
+                    انسخ
+                  </button>
+                  <button className="btn btn-ghost" type="button" onClick={() => revoke(link.id)}>إلغاء</button>
+                </div>
+                <p className={`small ${link.expired ? 'form-error' : 'muted'}`} style={{ margin: '6px 2px 14px' }}>
+                  {link.expired
+                    ? `اللينك ده انتهى${link.expiresAt ? ` في ${formatDate(link.expiresAt)}` : ''} — اعمل لينك جديد تحت`
+                    : link.expiresAt
+                      ? <span dir="rtl">بينتهي في {formatDate(link.expiresAt)} — بعد كده محتاج تعمل لينك جديد</span>
+                      : null}
+                </p>
               </div>
             ))
           )}
+          {links.length > 0 ? (
+            <button className="btn btn-ghost" type="button" onClick={createLink}>اعمل لينك جديد</button>
+          ) : null}
         </div>
       ) : null}
 

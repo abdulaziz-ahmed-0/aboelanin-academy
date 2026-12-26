@@ -12,13 +12,12 @@ const register = asyncHandler(async (req, res) => {
   const existing = await User.findOne({ email: String(email).toLowerCase() });
   if (existing) throw ApiError.conflict('فيه حساب بالبريد ده بالفعل');
 
-  let grade = null;
-  if (gradeSlug) {
-    grade = await Grade.findOne({ slug: gradeSlug });
-    if (!grade) throw ApiError.badRequest('الصف الدراسي مش صحيح');
-  }
+  // a student without a grade would see every grade's content, so the grade is
+  // required here as well as in the form
+  const grade = await Grade.findOne({ slug: String(gradeSlug || '').trim() });
+  if (!grade) throw ApiError.badRequest('اختار صفك الدراسي — الصف ده مش موجود');
 
-  const user = new User({ name, email, phone, school, grade: grade ? grade._id : null });
+  const user = new User({ name, email, phone, school, grade: grade._id });
   await user.setPassword(password);
   user.passwordChangedAt = new Date();
   await user.save();

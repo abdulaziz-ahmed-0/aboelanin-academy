@@ -240,7 +240,7 @@ describe('Exam solution is hidden until the paper is handed in', () => {
     expect(res.body.quiz.solutionVideoId).toBe('');
     expect(res.body.quiz.solutionVideoUrl).toBe('');
     expect(res.body.quiz.solutionNote).toBe('');
-    expect(res.body.quiz.hasSolution).toBeUndefined();
+    expect(res.body.quiz.hasSolution).toBe(false);
   });
 
   test('the solution comes back on the exam page after a submitted attempt', async () => {
@@ -257,11 +257,23 @@ describe('Exam solution is hidden until the paper is handed in', () => {
     expect(res.body.quiz.solutionNote).toContain('فيديو حل');
   });
 
-  test('a practice quiz keeps its solution video from the first visit', async () => {
+  test('a practice quiz gives its solution after the first submit, not before', async () => {
+    // v43: the rule is one rule for every kind — the student answers first
     const { subject } = await makeTree();
     const question = await makeQuestion(subject, { type: 'mcq', text: 'سؤال', options: ['أ', 'ب'], correctIndex: 0 });
     const quiz = await makeQuiz(subject, [question], { kind: 'quiz', ...SOLUTION });
     const { token } = await makeUser({ email: 'sol3@test.dev' });
+
+    const before = await api().get(`/api/quizzes/${quiz._id}`).set('Authorization', `Bearer ${token}`);
+    expect(before.body.quiz.solutionVideoId).toBe('');
+    expect(before.body.quiz.solutionNote).toBe('');
+
+    const started = await api().post(`/api/quizzes/${quiz._id}/start`).set('Authorization', `Bearer ${token}`);
+    await api()
+      .post(`/api/attempts/${started.body.attempt._id}/submit`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ answers: [{ questionId: String(question._id), value: '0' }] });
+
     const res = await api().get(`/api/quizzes/${quiz._id}`).set('Authorization', `Bearer ${token}`);
     expect(res.body.quiz.solutionVideoId).toBe('3D11YDKVxrg');
     expect(res.body.quiz.solutionNote).toContain('فيديو حل');
@@ -290,13 +302,28 @@ describe('Exam solution is hidden until the paper is handed in', () => {
     expect(afterCard.solutionVideoId).toBe('3D11YDKVxrg');
   });
 
-  test('the subject listing still links a practice quiz solution', async () => {
-    const { subject } = await makeTree();
+  test('the subject listing links a practice quiz solution once it has been handed in', async () => {
+    // the rule is the same for every kind since v43: answer first, then the solution
+    const { subject, lesson } = await makeTree();
     const question = await makeQuestion(subject, { type: 'mcq', text: 'سؤال', options: ['أ', 'ب'], correctIndex: 0 });
-    const quiz = await makeQuiz(subject, [question], { kind: 'quiz', ...SOLUTION });
+    const quiz = await makeQuiz(subject, [question], { kind: 'quiz', lesson: lesson._id, section: lesson.section, ...SOLUTION });
     const { token } = await makeUser({ email: 'sol5@test.dev' });
+
+    const before = await api().get(`/api/subjects/${subject.slug}`).set('Authorization', `Bearer ${token}`);
+    const beforeCard = before.body.standaloneQuizzes.find((row) => String(row.id) === String(quiz._id))
+      || before.body.units.flatMap((unit) => unit.sections.flatMap((section) => section.quizzes)).find((row) => String(row.id) === String(quiz._id));
+    expect(beforeCard.hasSolution).toBe(false);
+    expect(beforeCard.solutionVideoId).toBe('');
+
+    const started = await api().post(`/api/quizzes/${quiz._id}/start`).set('Authorization', `Bearer ${token}`);
+    await api()
+      .post(`/api/attempts/${started.body.attempt._id}/submit`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ answers: [{ questionId: String(question._id), value: '0' }] });
+
     const res = await api().get(`/api/subjects/${subject.slug}`).set('Authorization', `Bearer ${token}`);
-    const card = res.body.standaloneQuizzes.find((row) => String(row.id) === String(quiz._id));
+    const card = res.body.standaloneQuizzes.find((row) => String(row.id) === String(quiz._id))
+      || res.body.units.flatMap((unit) => unit.sections.flatMap((section) => section.quizzes)).find((row) => String(row.id) === String(quiz._id));
     expect(card.hasSolution).toBe(true);
     expect(card.solutionVideoId).toBe('3D11YDKVxrg');
   });

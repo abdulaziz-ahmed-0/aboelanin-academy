@@ -88,6 +88,7 @@ function solutionFields(quizData) {
 }
 
 async function quizFields(quizData, subjectId, extra, bank) {
+  const free = Boolean(quizData.free || quizData.isFreeForAll);
   return {
     title: quizData.title,
     description: quizData.description || '',
@@ -97,10 +98,19 @@ async function quizFields(quizData, subjectId, extra, bank) {
     questions: await quizQuestions(quizData, bank, subjectId),
     durationMinutes: quizData.durationMinutes || 0,
     attemptsAllowed: quizData.attemptsAllowed || 0,
+    // a public trial exam usually should not count towards a student's grade
+    countsTowardsGrade: quizData.countsTowardsGrade === undefined ? true : Boolean(quizData.countsTowardsGrade),
+    showAnswers: quizData.showAnswers === undefined ? true : Boolean(quizData.showAnswers),
     ...solutionFields(quizData),
-    isFreeForAll: Boolean(quizData.free || quizData.isFreeForAll),
-    windowFrom: quizData.free || quizData.isFreeForAll ? new Date() : null,
-    windowTo: quizData.free || quizData.isFreeForAll ? new Date(Date.now() + (quizData.windowDays || 7) * DAY) : null,
+    isFreeForAll: free,
+    // explicit dates win; a free exam with a windowDays opens now for that many days;
+    // a free exam with neither stays open, so a public trial never closes by itself
+    windowFrom: quizData.windowFrom ? new Date(quizData.windowFrom) : free && Number(quizData.windowDays) > 0 ? new Date() : null,
+    windowTo: quizData.windowTo
+      ? new Date(quizData.windowTo)
+      : free && Number(quizData.windowDays) > 0
+        ? new Date(Date.now() + Number(quizData.windowDays) * DAY)
+        : null,
   };
 }
 

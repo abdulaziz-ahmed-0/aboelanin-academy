@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { api } from '../api/client';
 import { Crumb, Empty } from '../components/bits';
 import { Skeleton, SkeletonCards } from '../components/Skeleton';
@@ -26,6 +27,8 @@ export default function Grade() {
         // a student who lands on another grade's page is sent to their own; the
         // skeleton stays up until the new page arrives, so nothing half-renders
         if (err.details && err.details.code === 'grade-mismatch' && err.details.slug) {
+          // never move a student silently: say that the page was another grade's
+          toast('الصف ده مش صفك — رجعناك لصفك');
           navigate(`/grade/${err.details.slug}`, { replace: true });
           return;
         }

@@ -1,14 +1,22 @@
 const { api, makeUser, makeGrade } = require('./helpers');
 const User = require('../src/models/User');
+const Grade = require('../src/models/Grade');
 
 describe('Authentication', () => {
+  // a student account now needs a real grade, so every registration in this file has one
+  beforeEach(async () => {
+    if (!(await Grade.findOne({ slug: 'sec-2' }))) {
+      await Grade.create({ slug: 'sec-2', title: 'الصف الثاني الثانوي', stage: 'secondary', stageTitle: 'المرحلة الثانوية', order: 1 });
+    }
+  });
+
   test('registers a student with a grade and returns a token', async () => {
     await makeGrade('prep-3');
     const res = await api().post('/api/auth/register').send({
       name: 'مريم أحمد',
       email: 'maryam@example.com',
       password: 'Password123',
-      gradeSlug: 'prep-3',
+      gradeSlug: 'sec-2',
       phone: '01011112222',
     });
     expect(res.status).toBe(201);
@@ -25,6 +33,7 @@ describe('Authentication', () => {
       password: 'Password123',
       phone: '01011112222',
       role: 'admin',
+      gradeSlug: 'sec-2',
     });
     expect(res.status).toBe(201);
     expect(res.body.user.role).toBe('student');
@@ -33,7 +42,7 @@ describe('Authentication', () => {
   });
 
   test('rejects a duplicate email', async () => {
-    const payload = { name: 'مريم أحمد', email: 'maryam@example.com', password: 'Password123', phone: '01011112222' };
+    const payload = { name: 'مريم أحمد', email: 'maryam@example.com', password: 'Password123', phone: '01011112222', gradeSlug: 'sec-2' };
     await api().post('/api/auth/register').send(payload);
     const res = await api().post('/api/auth/register').send(payload);
     expect(res.status).toBe(409);
@@ -42,11 +51,11 @@ describe('Authentication', () => {
   test('validates the registration payload', async () => {
     const res = await api().post('/api/auth/register').send({ name: 'م', email: 'not-an-email', password: '123' });
     expect(res.status).toBe(422);
-    expect(res.body.error.details.map((d) => d.field).sort()).toEqual(['email', 'name', 'password', 'phone']);
+    expect(res.body.error.details.map((d) => d.field).sort()).toEqual(['email', 'gradeSlug', 'name', 'password', 'phone']);
   });
 
   test('logs in and refuses a wrong password with the same message', async () => {
-    await api().post('/api/auth/register').send({ name: 'مريم أحمد', email: 'maryam@example.com', password: 'Password123', phone: '01011112222' });
+    await api().post('/api/auth/register').send({ name: 'مريم أحمد', email: 'maryam@example.com', password: 'Password123', phone: '01011112222', gradeSlug: 'sec-2' });
     const ok = await api().post('/api/auth/login').send({ email: 'maryam@example.com', password: 'Password123' });
     expect(ok.status).toBe(200);
 

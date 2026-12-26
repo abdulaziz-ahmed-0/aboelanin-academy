@@ -95,9 +95,9 @@ describe('Finishing a lesson', () => {
   });
 
   test('a completed no-video lesson counts in the subject progress and the dashboard', async () => {
-    const { subject } = await makeTree();
+    const { subject, grade } = await makeTree();
     const lesson = await noVideoLesson(subject);
-    const student = await makeUser({ email: 'percent@test.dev', grade: null });
+    const student = await makeUser({ email: 'percent@test.dev', grade: grade._id });
     await api()
       .put(`/api/lessons/${lesson._id}/progress`)
       .set('Authorization', `Bearer ${student.token}`)

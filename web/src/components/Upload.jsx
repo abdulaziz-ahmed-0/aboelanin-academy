@@ -46,9 +46,9 @@ export function DropZone({
       <div className={`dropzone is-off ${compact ? 'is-compact' : ''}`}>
         <span className="dropzone-icon">!</span>
         <div>
-          <strong>الرفع مش مفعّل على السيرفر ده</strong>
+          <strong>الرفع مش متاح على السيرفر دلوقتي</strong>
           <span className="tiny muted">
-            ضيف <code>BLOB_READ_WRITE_TOKEN</code> في إعدادات Vercel (الخطوات في DEPLOY.md)، أو استخدم خانة اللينك تحت.
+            كلّم المستر يشغّل الرفع (الخطوات في DEPLOY.md)، أو استخدم خانة اللينك تحت دلوقتي.
           </span>
         </div>
       </div>

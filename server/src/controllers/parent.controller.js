@@ -13,7 +13,7 @@ const list = asyncHandler(async (req, res) => {
 
 const revoke = asyncHandler(async (req, res) => {
   const link = await parentService.revoke(req.user, req.params.id);
-  res.json({ link });
+  res.json({ link: { id: String(link._id), revokedAt: link.revokedAt } });
 });
 
 const publicReport = asyncHandler(async (req, res) => {

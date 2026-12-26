@@ -21,7 +21,12 @@ function resetLink(token) {
  */
 async function requestReset(email) {
   const user = await User.findOne({ email: String(email).toLowerCase() });
-  if (!user || !user.isActive) return { sent: false, reason: 'no-account' };
+  if (!user || !user.isActive) {
+    // nothing is sent to an address with no account: a bounce damages the sending
+    // account's reputation, and the caller answers the same way regardless
+    console.warn('[auth] password reset asked for an address with no account — no email sent');
+    return { sent: false, reason: 'no-account' };
+  }
 
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + TOKEN_TTL_MINUTES * 60 * 1000);

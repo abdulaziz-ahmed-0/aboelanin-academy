@@ -23,9 +23,12 @@ async function catalog(user) {
     return true;
   });
 
-  // a student sees the grade they signed up for, and only it
-  const visible = user && user.role === 'student' && user.grade
-    ? uniqueGrades.filter((grade) => String(grade._id) === String(user.grade))
+  // a student sees the grade they signed up for, and only it. A student whose grade is
+  // missing gets nothing here - showing every grade was a fail-open, not a fallback.
+  const visible = user && user.role === 'student'
+    ? user.grade
+      ? uniqueGrades.filter((grade) => String(grade._id) === String(user.grade))
+      : []
     : uniqueGrades;
 
   return visible.map((grade) => ({

@@ -95,7 +95,10 @@ const GUEST_BLOCKED = 'سجّل حسابك الأول — الكويزات وا�
 // exam belongs to no grade, so it stays open to everyone.
 async function assertSameGrade(quiz, user) {
   if (!user || user.role !== 'student' || quiz.isFreeForAll) return;
-  if (!user.grade || !quiz.subject) return;
+  // a student whose grade is missing (or points at a grade that no longer exists) is
+  // asked to pick one; the old code returned here and opened every grade's papers
+  if (!user.grade) throw new ApiError(403, 'اختار صفك الأول عشان تفتح الكويزات', { code: 'grade-missing' });
+  if (!quiz.subject) return;
   const subject = await Subject.findById(quiz.subject);
   if (!subject || !subject.grade) return;
   if (String(subject.grade) !== String(user.grade)) {
@@ -167,7 +170,7 @@ async function getQuizForStudent(idOrSlug, user, guestKey) {
 
   const attempts = owner ? await Attempt.find({ ...owner, quiz: quiz._id, status: 'submitted' }) : [];
   const lesson = quiz.lesson ? await Lesson.findById(quiz.lesson) : null;
-  // an exam keeps the teacher's solution to itself until the paper is handed in
+  // the teacher's solution waits for the first submitted attempt, for every kind
   const canSeeSolution = solutionVisible(quiz, attempts.length);
   const remainingSeconds = open && open.expiresAt
     ? Math.max(0, Math.round((new Date(open.expiresAt).getTime() - Date.now()) / 1000))
@@ -188,6 +191,8 @@ async function getQuizForStudent(idOrSlug, user, guestKey) {
       solutionVideoId: canSeeSolution ? quiz.solutionVideoId : '',
       solutionVideoUrl: canSeeSolution ? quiz.solutionVideoUrl : '',
       solutionNote: canSeeSolution ? quiz.solutionNote : '',
+      // the page needs to know whether a solution exists at all, not just its id
+      hasSolution: canSeeSolution && Boolean(quiz.solutionVideoId || quiz.solutionVideoUrl),
       windowFrom: quiz.windowFrom,
       windowTo: quiz.windowTo,
       countsTowardsGrade: quiz.countsTowardsGrade,
@@ -314,7 +319,10 @@ async function submitAttempt(attemptId, user, answersInput, options = {}) {
   const questionIds = (quiz.questions || []).map((entry) => entry.question);
   const questions = await Question.find({ _id: { $in: questionIds } });
   const byId = new Map(questions.map((question) => [String(question._id), question]));
-  const given = new Map((answersInput || []).map((answer) => [String(answer.questionId), answer.value]));
+  // after the deadline the server grades the answers it saved before it, never a
+  // payload that arrives late - otherwise an exam could be finished in the corridor
+  const incoming = late && !options.auto ? savedAnswers(attempt) : answersInput || [];
+  const given = new Map(incoming.map((answer) => [String(answer.questionId), answer.value]));
 
   let score = 0;
   let totalPoints = 0;
@@ -453,8 +461,20 @@ async function attemptDetail(attemptId, user, guestKey) {
     };
   });
 
+  const attemptView = attempt.toObject();
+  // the teacher's solution is a reward for handing the paper in: a running attempt
+  // that someone opens by id must not show it
+  if (attemptView.quiz) {
+    const submitted = attempt.status === 'submitted';
+    attemptView.quiz = {
+      ...attemptView.quiz,
+      solutionVideoId: submitted ? attemptView.quiz.solutionVideoId || '' : '',
+      solutionVideoUrl: submitted ? attemptView.quiz.solutionVideoUrl || '' : '',
+    };
+  }
+
   return {
-    attempt: { ...attempt.toObject(), autoSubmitted: Boolean(attempt.autoSubmitted) },
+    attempt: { ...attemptView, autoSubmitted: Boolean(attempt.autoSubmitted) },
     review,
   };
 }
