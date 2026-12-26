@@ -79,7 +79,7 @@ export default function Footer() {
         <div>
           <h3>تواصل</h3>
           <ul>
-            <li dir="ltr">0122 074 6563</li>
+            <li dir="rtl">6563 074 0122</li>
             <li>support@aboelanin.com</li>
             <li>ميت غمر ، الدقهلية ، مصر</li>
           </ul>
