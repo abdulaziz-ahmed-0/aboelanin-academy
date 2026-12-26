@@ -2588,7 +2588,9 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 }
 
 .modal-card {
-  width: min(440px, 96vw);
+  /* 100% keeps the card inside the backdrop's padding instead of spilling past it:
+     96vw at a 390px phone is wider than the space the backdrop leaves */
+  width: min(440px, 100%);
   padding: 22px;
   border-radius: 16px;
   border: 1px solid var(--border);
@@ -2596,7 +2598,7 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
-.confirm-card { width: min(420px, 96vw); }
+.confirm-card { width: min(420px, 100%); }
 
 .confirm-title {
   margin: 0 0 8px;
@@ -2617,6 +2619,18 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 }
 
 .confirm-actions .btn { flex: 1 1 0; justify-content: center; }
+
+/* a phone has no room for a 22px card: same dialog, tighter card, real margins */
+@media (max-width: 620px) {
+  /* the same 20px gutter the site's own cards sit in on a phone */
+  .modal-backdrop { padding: 20px; }
+  .confirm-card { padding: 16px 14px; border-radius: 14px; }
+  .confirm-title { font-size: 15px; line-height: 1.45; margin-bottom: 6px; }
+  .confirm-body { font-size: 12.5px; line-height: 1.6; }
+  .confirm-actions { margin-top: 14px; gap: 8px; }
+  /* smaller text, same comfortable 44px tap target */
+  .confirm-actions .btn { height: 44px; padding: 0 12px; font-size: 13px; }
+}
 
 .temp-password {
   margin: 14px 0 6px;
