@@ -305,8 +305,14 @@ function update(resource) {
     const model = modelFor(resource);
     const doc = await model.findById(req.params.id);
     if (!doc) throw ApiError.notFound('العنصر ده مش موجود');
+    // a lesson's files live in Blob storage: replacing or removing one leaves the old
+    // file behind unless it is deleted here, and it would keep costing space
+    const blobsBefore = resource === 'lessons' ? uploads.lessonBlobUrls(doc) : [];
     Object.assign(doc, prepare(resource, req.body));
     await doc.save();
+    if (resource === 'lessons') {
+      await uploads.deleteDroppedBlobs(blobsBefore, uploads.lessonBlobUrls(doc));
+    }
     res.json({ item: doc });
   });
 }
@@ -319,6 +325,8 @@ function remove(resource) {
     if (resource === 'lessons') {
       await Quiz.updateMany({ lesson: doc._id }, { $set: { lesson: null } });
       await LessonProgress.deleteMany({ lesson: doc._id });
+      // the lesson is going away, so its uploaded files go with it
+      await uploads.deleteDroppedBlobs(uploads.lessonBlobUrls(doc), []);
     }
     if (resource === 'quizzes') {
       await Attempt.deleteMany({ quiz: doc._id });

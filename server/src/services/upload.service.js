@@ -94,4 +94,74 @@ function arabicUploadError(error) {
   return 'الرفع مش ناجح دلوقتي — جرّب تاني، ولو المشكلة كملت كلّم المستر';
 }
 
-module.exports = { arabicUploadError, MAX_BYTES, MAX_MB, ALLOWED_TYPES, FOLDERS, configured, safeFilename, handleUploadRequest };
+
+// Only files we put there ourselves are ours to delete: an outside link (YouTube, a
+// PDF the teacher hosts elsewhere) must never be touched.
+const BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/i;
+
+function isOurBlob(url) {
+  try {
+    const parsed = new URL(String(url));
+    return /^https?:$/.test(parsed.protocol) && BLOB_HOST.test(parsed.hostname);
+  } catch (err) {
+    return false;
+  }
+}
+
+// tests swap this for a fake delete: no network, no real file removed
+let deleteFactory = null;
+function setDeleteFactory(factory) {
+  deleteFactory = factory;
+}
+function resetDeleteFactory() {
+  deleteFactory = null;
+}
+
+/**
+ * Removes one of our blobs from the store. Best effort by design: a lesson save must
+ * never fail because storage was slow or the file was already gone. The reason goes
+ * to the log, nothing goes back to the teacher.
+ */
+async function deleteBlob(url) {
+  const target = String(url || '').trim();
+  if (!target || !isOurBlob(target)) return { deleted: false, reason: 'not-ours' };
+  if (!configured() && !deleteFactory) return { deleted: false, reason: 'not-configured' };
+  try {
+    if (deleteFactory) {
+      await deleteFactory(target);
+    } else {
+      const { del } = require('@vercel/blob');
+      await del(target, { token: process.env.BLOB_READ_WRITE_TOKEN });
+    }
+    return { deleted: true };
+  } catch (err) {
+    console.error(`[upload] could not delete the old file (${target}): ${err && (err.name || err.message)}`);
+    return { deleted: false, reason: 'failed' };
+  }
+}
+
+/** The blob urls a lesson points at: its memo and any uploaded resource files. */
+function lessonBlobUrls(lesson) {
+  if (!lesson) return [];
+  const urls = [];
+  if (lesson.pdf && lesson.pdf.url) urls.push(String(lesson.pdf.url));
+  for (const entry of lesson.resources || []) {
+    if (entry && entry.url) urls.push(String(entry.url));
+  }
+  return urls.filter(isOurBlob);
+}
+
+/**
+ * Deletes the files a lesson no longer points at. `before` is the list from the saved
+ * document, `after` the list once the change is applied; anything that disappeared is
+ * ours to clean up.
+ */
+async function deleteDroppedBlobs(before, after) {
+  const keep = new Set((after || []).map((url) => String(url)));
+  const dropped = (before || []).filter((url) => !keep.has(String(url)));
+  if (!dropped.length) return [];
+  const results = await Promise.allSettled(dropped.map((url) => deleteBlob(url)));
+  return dropped.filter((url, index) => results[index].status === 'fulfilled' && results[index].value.deleted);
+}
+
+module.exports = { isOurBlob, deleteBlob, lessonBlobUrls, deleteDroppedBlobs, setDeleteFactory, resetDeleteFactory, arabicUploadError, MAX_BYTES, MAX_MB, ALLOWED_TYPES, FOLDERS, configured, safeFilename, handleUploadRequest };
